@@ -400,8 +400,8 @@ public class AppGlobalConfig {
     public final ConfigInt conferenceCallSizeLimit = ConfigInt.builder().name("conference_call_size_limit").storageKey("conferenceCallSizeLimit").defaultValue(() -> isTestBackend() ? 5 : 100).build(registry);
     public final ConfigInt todoItemsMax = ConfigInt.builder().name("todo_items_max").storageKey("todoItemsMax").defaultValue(() -> isTestBackend() ? 10 : 30).build(registry);
 
-    public final ConfigBoolean keepAliveService = ConfigBoolean.builder().name("keep_alive_service").storageKey("keepAliveService").build(registry);
-    public final ConfigBoolean backgroundConnection = ConfigBoolean.builder().name("background_connection").storageKey("backgroundConnection").build(registry);
+    public final ConfigBoolean keepAliveService = ConfigBoolean.builder().name("keep_alive_service").storageKey("keepAliveService").defaultValue(true).build(registry);
+    public final ConfigBoolean backgroundConnection = ConfigBoolean.builder().name("background_connection").storageKey("backgroundConnection").defaultValue(true).build(registry);
     public final ConfigStringSet directPaymentsCurrency = ConfigStringSet.builder().name("premium_playmarket_direct_currency_list").storageKey("directPaymentsCurrency").build(registry);
 
     public final ConfigStringSet authDomains = ConfigStringSet.builder().name("url_auth_domains").storageKey("authDomains").build(registry);
