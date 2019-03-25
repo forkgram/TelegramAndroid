@@ -9,6 +9,7 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
@@ -111,6 +112,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final LinearLayout buttonsLayout;
     private final FlashViews.ImageViewInvertable switchCameraButton;
     private final FlashViews.ImageViewInvertable flashButton;
+    private final FlashViews.ImageViewInvertable optionsButton;
     private final ImageView muteImageView;
     private final int[] screenPosition = new int[2];
     private final Matrix previewBitmapMatrix = new Matrix();
@@ -393,6 +395,14 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         });
         addView(shapeIsland, LayoutHelper.createFrame(VideoMessageShapeIsland.OPEN_DP + 6, ISLAND + 6, Gravity.LEFT | Gravity.TOP));
 
+        optionsButton = new FlashViews.ImageViewInvertable(context);
+        optionsButton.setScaleType(ImageView.ScaleType.CENTER);
+        optionsButton.setImageResource(R.drawable.media_more);
+        optionsButton.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+        buttonsLayout.addView(optionsButton, LayoutHelper.createLinear(island, island, ROW_GAP - 6, 0, 0, 0));
+        ScaleStateListAnimator.apply(optionsButton, .08f, 1.4f);
+        optionsButton.setOnClickListener(view -> showOptions());
+
         flipGlyph = new VideoMessageGlyph(VideoMessageGlyph.FLIP);
         flipGlyph.setFrameDriven(true);
         switchCameraButton.setImageDrawable(flipGlyph);
@@ -404,6 +414,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         if (isNewDesign && resourcesProvider != null && !resourcesProvider.isDark()) {
             switchCameraButton.setInvert(0.75f);
             flashButton.setInvert(0.75f);
+            optionsButton.setInvert(0.75f);
         }
 
         muteImageView = new ImageView(context);
@@ -594,6 +605,27 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         );
     }
 
+    private void showOptions() {
+        final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        final boolean rear = initialFacing() == RoundVideoSession.CameraFacing.BACK;
+        ItemOptions.makeOptions(this, resourcesProvider, optionsButton)
+                .setDimAlpha(0)
+                .setDrawScrim(false)
+                .addChecked(rear, LocaleController.getString(R.string.RearVideoMessages), () ->
+                        preferences.edit().putBoolean("rearVideoMessages", !rear).apply())
+                .show();
+    }
+
+    private RoundVideoSession.CameraFacing initialFacing() {
+        final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        if (!preferences.contains("rearVideoMessages")) {
+            return SharedSettings.roundVideoLastCamera.get();
+        }
+        return preferences.getBoolean("rearVideoMessages", false)
+                ? RoundVideoSession.CameraFacing.BACK
+                : RoundVideoSession.CameraFacing.FRONT;
+    }
+
     @Override
     public void showCamera(boolean fromPaused) {
         setDisplayRate(true);
@@ -634,7 +666,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         session = new RoundVideoSession.Builder(getContext(), textureView)
                 // the media cache: a sent file is moved from it to the document's place, and clearing the cache reaches what a crash left
                 .setOutputDirectory(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE))
-                .setInitialFacing(SharedSettings.roundVideoLastCamera.get())
+                .setInitialFacing(initialFacing())
                 .setOutputResolution(activeOutputResolution)
                 .setVideoBitrate(SharedSettings.roundVideoVideoBitrate.get())
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
