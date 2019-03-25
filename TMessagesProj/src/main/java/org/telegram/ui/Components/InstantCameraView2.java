@@ -9,6 +9,7 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -37,6 +38,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.utils.settings.SharedSettings;
@@ -79,6 +81,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final LinearLayout buttonsLayout;
     private final FlashViews.ImageViewInvertable switchCameraButton;
     private final FlashViews.ImageViewInvertable flashButton;
+    private final FlashViews.ImageViewInvertable optionsButton;
     private final ImageView muteImageView;
     private final FlashViews flashViews;
     private final int[] screenPosition = new int[2];
@@ -258,6 +261,13 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         buttonsLayout.addView(flashButton, LayoutHelper.createLinear(44, 44));
         flashButton.setOnClickListener(view -> toggleFlash());
 
+        optionsButton = new FlashViews.ImageViewInvertable(context);
+        optionsButton.setScaleType(ImageView.ScaleType.CENTER);
+        optionsButton.setImageResource(R.drawable.media_more);
+        optionsButton.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+        buttonsLayout.addView(optionsButton, LayoutHelper.createLinear(44, 44));
+        optionsButton.setOnClickListener(view -> showOptions());
+
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
                 R.raw.roundcamera_flip,
@@ -272,9 +282,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         if (!isNewDesign) {
             flashViews.add(switchCameraButton);
             flashViews.add(flashButton);
+            flashViews.add(optionsButton);
         } else if (resourcesProvider != null && !resourcesProvider.isDark()) {
             switchCameraButton.setInvert(0.6f);
             flashButton.setInvert(0.6f);
+            optionsButton.setInvert(0.6f);
         }
 
         muteImageView = new ImageView(context);
@@ -373,6 +385,27 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         );
     }
 
+    private void showOptions() {
+        final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        final boolean rear = initialFacing() == RoundVideoSession.CameraFacing.BACK;
+        ItemOptions.makeOptions(this, resourcesProvider, optionsButton)
+                .setDimAlpha(0)
+                .setDrawScrim(false)
+                .addChecked(rear, LocaleController.getString(R.string.RearVideoMessages), () ->
+                        preferences.edit().putBoolean("rearVideoMessages", !rear).apply())
+                .show();
+    }
+
+    private RoundVideoSession.CameraFacing initialFacing() {
+        final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        if (!preferences.contains("rearVideoMessages")) {
+            return SharedSettings.roundVideoLastCamera.get();
+        }
+        return preferences.getBoolean("rearVideoMessages", false)
+                ? RoundVideoSession.CameraFacing.BACK
+                : RoundVideoSession.CameraFacing.FRONT;
+    }
+
     @Override
     public void showCamera(boolean fromPaused) {
         if (session != null) return;
@@ -392,7 +425,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
         session = new RoundVideoSession.Builder(getContext(), textureView)
                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
-                .setInitialFacing(SharedSettings.roundVideoLastCamera.get())
+                .setInitialFacing(initialFacing())
                 .setOutputResolution(activeOutputResolution)
                 .setVideoBitrate(SharedSettings.roundVideoVideoBitrate.get())
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
