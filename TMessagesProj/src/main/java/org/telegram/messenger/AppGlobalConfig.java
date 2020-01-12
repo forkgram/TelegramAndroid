@@ -230,7 +230,7 @@ public class AppGlobalConfig {
     public final ConfigInt verifyAgeMin = ConfigInt.builder().name("verify_age_min").storageKey("verifyAgeMin").defaultValue(18).build(registry);
     public final ConfigString premiumInvoiceSlug = ConfigString.builder().name("premium_invoice_slug").storageKey("premiumInvoiceSlug").build(registry);
     public final ConfigBoolean filtersEnabled = ConfigBoolean.builder().name("dialog_filters_enabled").storageKey("filtersEnabled").build(registry);
-    public final ConfigString youtubePipType = ConfigString.builder().name("youtube_pip").storageKey("youtubePipType").defaultValue("disabled").build(registry);
+    public final ConfigString youtubePipType = ConfigString.builder().name("youtube_pip").storageKey("youtubePipType").defaultValue("inapp").build(registry);
     public final ConfigBoolean qrLoginCamera = ConfigBoolean.builder().name("qr_login_camera").storageKey("qrLoginCamera").defaultValue(true).build(registry);
     public final ConfigBoolean saveGifsWithStickers = ConfigBoolean.builder().name("save_gifs_with_stickers").storageKey("saveGifsWithStickers").build(registry);
     public final ConfigBoolean autoarchiveAvailable = ConfigBoolean.builder().name("autoarchive_setting_available").storageKey("autoarchiveAvailable").build(registry);
