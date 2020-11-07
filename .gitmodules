@@ -67,3 +67,6 @@
 [submodule "TMessagesProj/jni/tinylid"]
 	path = TMessagesProj/jni/tinylid
 	url = https://github.com/dkaraush/tinylid.git
+[submodule "TMessagesProj/jni/libwebp"]
+	path = TMessagesProj/jni/libwebp
+	url = https://github.com/webmproject/libwebp
