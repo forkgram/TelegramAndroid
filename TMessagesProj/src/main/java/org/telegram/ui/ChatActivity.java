@@ -2222,6 +2222,9 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public TLGen_channels_SendAsPeers getSendAsPeers() {
+            if (MessagesController.getGlobalMainSettings().getBoolean("hideSendAs", false)) {
+                return null;
+            }
             return sendAsPeersObj;
         }
 
