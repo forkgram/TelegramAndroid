@@ -580,10 +580,10 @@ public class MessagesController extends BaseController implements NotificationCe
         return !config.starsLocked.get();
     }
     public boolean premiumFeaturesBlocked() {
-        return config.premiumLocked.get() && !getUserConfig().isPremium();
+        return premiumPurchaseBlocked() && !getUserConfig().isPremium();
     }
     public boolean premiumPurchaseBlocked() {
-        return config.premiumLocked.get();
+        return config.premiumLocked.get() || getGlobalMainSettings().getBoolean("lockPremium", false);
     }
 
 
