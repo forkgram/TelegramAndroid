@@ -67,7 +67,6 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.FlickerLoadingView;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.Premium.boosts.BoostRepository;
 import org.telegram.ui.Components.Premium.boosts.cells.selector.SelectorUserCell;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
@@ -84,6 +83,7 @@ import org.telegram.ui.Wallet.GramWallet;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -226,7 +226,6 @@ public class GiftRecipientSheet extends BottomSheetWithRecyclerListView implemen
     private final ArrayList<TLGen_User> searchResult = new ArrayList<>();
     /** Channels found, when transferring a gift. */
     private final ArrayList<TLGen_Chat> searchChats = new ArrayList<>();
-    private final List<TLGen_PremiumGiftCodeOption> paymentOptions = new ArrayList<>();
 
     private UniversalAdapter adapter;
     private boolean created;
@@ -380,10 +379,6 @@ public class GiftRecipientSheet extends BottomSheetWithRecyclerListView implemen
         contactsLetters.addAll(ContactsController.getInstance(currentAccount).sortedUsersSectionsArray);
         hints.addAll(MediaDataController.getInstance(currentAccount).hints);
         if (!stars && multiSelect == null && transfer == null) {
-            BoostRepository.loadGiftOptions(currentAccount, null, options -> {
-                paymentOptions.clear();
-                paymentOptions.addAll(options);
-            });
             StarsController.getInstance(currentAccount).loadStarGifts();
         }
         created = true;
@@ -768,8 +763,7 @@ public class GiftRecipientSheet extends BottomSheetWithRecyclerListView implemen
             BulletinFactory.of(container, resourcesProvider).createSimpleBulletin(R.raw.error, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.UserDisallowedGifts, DialogObject.getShortName(user.id)))).show();
             return;
         }
-        final List<TLGen_PremiumGiftCodeOption> options = BoostRepository.filterGiftOptionsByBilling(BoostRepository.filterGiftOptions(paymentOptions, 1));
-        new GiftSheet(getContext(), currentAccount, user.id, options, this::dismiss)
+        new GiftSheet(getContext(), currentAccount, user.id, Collections.emptyList(), this::dismiss)
             .setBirthday(isBirthday(user.id))
             .show();
     }
