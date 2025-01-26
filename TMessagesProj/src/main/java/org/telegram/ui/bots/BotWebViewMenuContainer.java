@@ -965,7 +965,7 @@ public class BotWebViewMenuContainer extends FrameLayout implements Notification
         TLMethod_messages_requestWebView req = new TLMethod_messages_requestWebView();
         req.bot = MessagesController.getInstance(currentAccount).getInputUser(botId);
         req.peer = MessagesController.getInstance(currentAccount).getInputPeer(botId);
-        req.platform = "android";
+        req.platform = org.telegram.ui.ForkSettingsActivity.GetBotPlatform(currentAccount, botId);
 
         req.url = botUrl;
 
