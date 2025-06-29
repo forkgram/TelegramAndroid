@@ -47,6 +47,8 @@ configurations.all {
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+
     implementation 'androidx.core:core:1.16.0'
     // Used directly (MutableIntList etc.). Since AGP 9 the compile classpath is no longer aligned
     // with the runtime one, so the version that ships in the APK has to be declared here.
