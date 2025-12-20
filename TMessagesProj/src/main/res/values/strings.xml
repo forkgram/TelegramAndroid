@@ -12246,4 +12246,7 @@
     <string name="AdsInfoCompactLaunchTitle">Easy to Launch</string>
     <string name="AdsInfoCompactLaunchText">Anyone can launch ads — even with minimal budgets.</string>
     <string name="AdsInfoCompactButton">Launch your Ad</string>
+    <string name="ResetLauncherShortcuts">Reset home screen shortcuts</string>
+    <string name="ResetLauncherShortcutsConfirm">Remove all launcher shortcuts? They will be rebuilt right away from the current accounts and chats.</string>
+    <string name="ResetLauncherShortcutsInfo">Removes the stale account and chat shortcuts shown by the launcher on app icon long press and rebuilds them from the current account list.</string>
 </resources>
