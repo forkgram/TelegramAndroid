@@ -12438,7 +12438,4 @@
     <string name="SimBindLimitedText">Some features are limited until the SIM card with your number **%1$s** is confirmed in this phone.</string>
     <string name="TimelinePrecisionTip">Hold a handle to trim precisely</string>
     <string name="TimelineSecondsShort">%1$s s</string>
-    <string name="ResetLauncherShortcuts">Reset home screen shortcuts</string>
-    <string name="ResetLauncherShortcutsConfirm">Remove all launcher shortcuts? They will be rebuilt right away from the current accounts and chats.</string>
-    <string name="ResetLauncherShortcutsInfo">Removes the stale account and chat shortcuts shown by the launcher on app icon long press and rebuilds them from the current account list.</string>
 </resources>
