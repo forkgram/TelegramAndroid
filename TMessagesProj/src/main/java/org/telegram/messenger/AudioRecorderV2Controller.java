@@ -64,6 +64,7 @@ final class AudioRecorderV2Controller {
                 .setMinimumDurationMs(700L)
                 .setMaximumDurationMs(0L)
                 .setNoiseSuppression(SharedSettings.audioRecorderNoiseSuppression.get())
+                .setBitrate(MessagesController.getGlobalMainSettings().getInt("voiceQualityBitrate", -1))
                 .setPreviewPlaybackEnabled(false)
                 .setListener(new AudioRecordingSession.Listener() {
                     @Override

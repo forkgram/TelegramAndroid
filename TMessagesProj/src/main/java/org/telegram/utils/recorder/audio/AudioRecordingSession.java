@@ -171,6 +171,7 @@ public final class AudioRecordingSession {
         private long minimumDurationMs = DEFAULT_MINIMUM_DURATION_MS;
         private long maximumDurationMs;
         private NoiseSuppression noiseSuppression = NoiseSuppression.DISABLED;
+        private int bitrate = 30 * 1024;
         private boolean previewPlaybackEnabled = true;
         private Listener listener;
         private OutputListener outputListener;
@@ -196,6 +197,11 @@ public final class AudioRecordingSession {
         /** Sets the maximum duration, or zero to disable the automatic limit. */
         public @NonNull Builder setMaximumDurationMs(long durationMs) {
             maximumDurationMs = durationMs;
+            return this;
+        }
+
+        public @NonNull Builder setBitrate(int value) {
+            bitrate = value;
             return this;
         }
 
@@ -416,6 +422,7 @@ public final class AudioRecordingSession {
     private final long minimumDurationMs;
     private final long maximumDurationMs;
     private final NoiseSuppression noiseSuppression;
+    private final int bitrate;
     private final boolean previewPlaybackEnabled;
     private final Listener listener;
     private final OutputListener outputListener;
@@ -481,6 +488,7 @@ public final class AudioRecordingSession {
         minimumDurationMs = builder.minimumDurationMs;
         maximumDurationMs = builder.maximumDurationMs;
         noiseSuppression = builder.noiseSuppression;
+        bitrate = builder.bitrate;
         previewPlaybackEnabled = builder.previewPlaybackEnabled;
         listener = builder.listener;
         outputListener = builder.outputListener;
@@ -759,6 +767,7 @@ public final class AudioRecordingSession {
                 prefixFile,
                 prefixStartMs,
                 prefixEndMs,
+                bitrate,
                 noiseSuppression,
                 diagnostics,
                 new AudioCapture.Callback() {

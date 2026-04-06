@@ -53,6 +53,7 @@ final class AudioCapture {
     private final long prefixStartMs;
     private final long prefixEndMs;
     private final AudioRecordingSession.NoiseSuppression noiseSuppression;
+    private final int bitrate;
     private final AudioRecorderDiagnostics diagnostics;
     private final Callback callback;
     private final HandlerThread captureThread;
@@ -93,6 +94,7 @@ final class AudioCapture {
             @Nullable File prefixFile,
             long prefixStartMs,
             long prefixEndMs,
+            int bitrate,
             @NonNull AudioRecordingSession.NoiseSuppression noiseSuppression,
             @NonNull AudioRecorderDiagnostics diagnostics,
             @NonNull Callback callback
@@ -101,6 +103,7 @@ final class AudioCapture {
         this.prefixFile = prefixFile;
         this.prefixStartMs = prefixStartMs;
         this.prefixEndMs = prefixEndMs;
+        this.bitrate = bitrate;
         this.noiseSuppression = noiseSuppression;
         this.diagnostics = diagnostics;
         this.callback = callback;
@@ -234,6 +237,7 @@ final class AudioCapture {
             encoder = AudioRecorderNative.create(
                     outputFile,
                     SAMPLE_RATE,
+                    bitrate,
                     prefixFile,
                     prefixStartMs,
                     prefixEndMs
