@@ -8805,7 +8805,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private boolean shownAiButton;
     private void showAiButton(boolean show_) {
-        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()); // [DICTATION] the styles island replaces it
+        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()) && !MessagesController.getGlobalMainSettings().getBoolean("hideAiEditor", false); // [DICTATION] the styles island replaces it
 
         if (shownAiButton == show) return;
         if (show) {
