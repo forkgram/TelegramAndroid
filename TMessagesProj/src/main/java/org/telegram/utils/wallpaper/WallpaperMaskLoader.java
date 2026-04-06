@@ -13,6 +13,7 @@ import org.telegram.messenger.DispatchQueue;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
@@ -30,7 +31,7 @@ import java.util.HashMap;
 public final class WallpaperMaskLoader implements NotificationCenter.NotificationCenterDelegate {
 
     private static final DispatchQueue queue = new DispatchQueue("wallpaperMaskQueue");
-    private static final WallpaperMaskLoader[] instances = new WallpaperMaskLoader[32];
+    private static final WallpaperMaskLoader[] instances = new WallpaperMaskLoader[UserConfig.MAX_ACCOUNT_COUNT];
     private static final String REJECTED_PREFIX = "rejected_";
     private static final long REJECTED_TIMEOUT = 24 * 60 * 60 * 1000L;
     private static final long RETRY_TIMEOUT = 60 * 1000L;
