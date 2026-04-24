@@ -55,6 +55,9 @@ public class PushListenerController {
             if (token == null) {
                 return;
             }
+            if (pushType == SharedConfig.pushType && token.equals(SharedConfig.pushString) && !hasUnregisteredAccount()) {
+                return;
+            }
             boolean sendStat = false;
             if (SharedConfig.pushStringGetTimeStart != 0 && SharedConfig.pushStringGetTimeEnd != 0 && (!SharedConfig.pushStatSent || !TextUtils.equals(SharedConfig.pushString, token))) {
                 sendStat = true;
@@ -1800,10 +1803,33 @@ public class PushListenerController {
     @Keep
     public interface IPushListenerServiceProvider {
         boolean hasServices();
+        boolean needsPushToken();
         String getLogTitle();
         void onRequestPushToken();
         @PushType
         int getPushType();
+    }
+
+    private static boolean hasUnregisteredAccount() {
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            UserConfig userConfig = UserConfig.getInstance(a);
+            if (userConfig.isClientActivated() && !userConfig.registeredForPush) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isUnifiedPushActive() {
+        if (SharedConfig.disableUnifiedPush) {
+            return false;
+        }
+        try {
+            IPushListenerServiceProvider provider = ApplicationLoader.getPushProvider();
+            return provider instanceof UnifiedPushListenerServiceProvider && provider.hasServices() && !provider.needsPushToken() && UnifiedPushService.isRegistrationFresh();
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     public final static class GooglePushListenerServiceProvider implements IPushListenerServiceProvider {
@@ -1812,6 +1838,11 @@ public class PushListenerController {
         private Boolean hasServices;
 
         private GooglePushListenerServiceProvider() {}
+
+        @Override
+        public boolean needsPushToken() {
+            return TextUtils.isEmpty(SharedConfig.pushString) || hasUnregisteredAccount();
+        }
 
         @Override
         public String getLogTitle() {
@@ -1888,6 +1919,21 @@ public class PushListenerController {
         }
 
         @Override
+        public boolean needsPushToken() {
+            if (SharedConfig.disableUnifiedPush) {
+                return false;
+            }
+            try {
+                if (UnifiedPush.getAckDistributor(ApplicationLoader.applicationContext) == null) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                return true;
+            }
+            return TextUtils.isEmpty(SharedConfig.pushString) || hasUnregisteredAccount();
+        }
+
+        @Override
         public String getLogTitle() {
             return "UnifiedPush";
         }
@@ -1926,6 +1972,7 @@ public class PushListenerController {
                                 "default",
                                 "Telegram Simple Push",
                                 null);
+                        UnifiedPushService.awaitRegistrationAnswer();
                     } catch (Throwable e) {
                         FileLog.e(e);
                     }
