@@ -18,6 +18,7 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.SerializedData;
 import org.telegram.tlgen.*;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -124,6 +125,17 @@ public class UserConfig extends BaseController {
 
     public static int getMaxAccountCount() {
         return MAX_ACCOUNT_COUNT;
+    }
+
+    public static boolean hasStoredConfig(int account) {
+        try {
+            String name = account == 0 ? "userconfing" : "userconfig" + account;
+            File dataDir = new File(ApplicationLoader.applicationContext.getApplicationInfo().dataDir);
+            return new File(new File(dataDir, "shared_prefs"), name + ".xml").exists();
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return true;
+        }
     }
 
     public int getNewMessageId() {
@@ -472,6 +484,7 @@ public class UserConfig extends BaseController {
     }
 
     public void clearConfig() {
+        loadConfig();
         getPreferences().edit().clear().apply();
 
         sharingMyLocationUntil = 0;
