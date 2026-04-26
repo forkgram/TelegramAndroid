@@ -224,6 +224,15 @@ android {
             }
 
         }
+        forkTest {
+            ndk {
+                abiFilters "arm64-v8a"
+            }
+            applicationId "org.forkclient.messenger.test"
+            sourceSets.debug {
+                manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
+            }
+        }
 //
     }
 
