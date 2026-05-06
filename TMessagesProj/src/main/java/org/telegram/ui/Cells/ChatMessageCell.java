@@ -11260,6 +11260,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             (
                 UserConfig.getInstance(currentAccount).isPremium()
                 ||
+                org.telegram.messenger.CloudflareSTT.isConfigured()
+                ||
                 TranscribeButton.isFreeTranscribeInChat(currentMessageObject)
                 ||
                 TranscribeButton.useLocal(currentMessageObject) // [DICTATION]
