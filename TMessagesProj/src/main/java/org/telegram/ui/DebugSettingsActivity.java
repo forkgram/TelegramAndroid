@@ -368,7 +368,10 @@ public class DebugSettingsActivity extends UniversalFragment {
                 Toast.makeText(getParentActivity(), getString(SharedConfig.debugWebView ? R.string.DebugMenuWebViewDebugEnabled : R.string.DebugMenuWebViewDebugDisabled), Toast.LENGTH_SHORT).show();
                 break;
             case ID_TABLET_MODE: {
-                SharedConfig.toggleForceDisableTabletMode();
+                if (!SharedConfig.toggleForceDisableTabletMode()) {
+                    Toast.makeText(getParentActivity(), getString(R.string.ErrorOccurred), Toast.LENGTH_SHORT).show();
+                    break;
+                }
                 Activity activity = getParentActivity();
                 if (activity != null) {
                     final PackageManager pm = activity.getPackageManager();

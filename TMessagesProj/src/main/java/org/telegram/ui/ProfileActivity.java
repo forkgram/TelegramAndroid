@@ -5284,7 +5284,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 SharedConfig.toggleDebugWebView();
                                 Toast.makeText(getParentActivity(), getString(SharedConfig.debugWebView ? R.string.DebugMenuWebViewDebugEnabled : R.string.DebugMenuWebViewDebugDisabled), Toast.LENGTH_SHORT).show();
                             } else if (which == 17) { // Tablet mode
-                                SharedConfig.toggleForceDisableTabletMode();
+                                if (!SharedConfig.toggleForceDisableTabletMode()) {
+                                    Toast.makeText(context, getString(R.string.ErrorOccurred), Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
 
                                 Activity activity = AndroidUtilities.findActivity(context);
                                 final PackageManager pm = activity.getPackageManager();
