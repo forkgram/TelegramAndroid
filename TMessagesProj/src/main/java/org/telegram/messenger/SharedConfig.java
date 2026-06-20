@@ -653,6 +653,7 @@ public class SharedConfig {
             inappCamera = preferences.getBoolean("inappCamera", true);
             hasCameraCache = preferences.contains("cameraCache");
             repeatMode = preferences.getInt("repeatMode", 0);
+            forceDisableTabletMode = preferences.getBoolean("forceDisableTabletMode", false);
             fontSize = preferences.getInt("fons_size", AndroidUtilities.isTablet() && !AndroidUtilities.isFold() ? 18 : 16);
             fontSizeIsDefault = !preferences.contains("fons_size");
             bubbleRadius = preferences.getInt("bubbleRadius", 17);
@@ -670,7 +671,6 @@ public class SharedConfig {
             pauseMusicOnRecord = preferences.getBoolean("pauseMusicOnRecord", true);
             pauseMusicOnMedia = preferences.getBoolean("pauseMusicOnMedia", false);
             compactMode = preferences.getBoolean("compactMode", false);
-            forceDisableTabletMode = preferences.getBoolean("forceDisableTabletMode", false);
             streamAllVideo = preferences.getBoolean("streamAllVideo", BuildVars.DEBUG_VERSION);
             streamMkv = preferences.getBoolean("streamMkv", false);
             suggestStickers = preferences.getInt("suggestStickers", 0);
@@ -1468,12 +1468,16 @@ public class SharedConfig {
         editor.apply();
     }
 
-    public static void toggleForceDisableTabletMode() {
-        forceDisableTabletMode = !forceDisableTabletMode;
+    public static boolean toggleForceDisableTabletMode() {
+        boolean disabled = !forceDisableTabletMode;
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-        SharedPreferences.Editor editor = preferences.edit();
-        editor.putBoolean("forceDisableTabletMode", forceDisableTabletMode);
-        editor.apply();
+        // Callers restart the process immediately, so the preference must be on disk first.
+        if (!preferences.edit().putBoolean("forceDisableTabletMode", disabled).commit()) {
+            FileLog.e("Failed to save tablet mode preference");
+            return false;
+        }
+        forceDisableTabletMode = disabled;
+        return true;
     }
 
     public static void toggleInappCamera() {
