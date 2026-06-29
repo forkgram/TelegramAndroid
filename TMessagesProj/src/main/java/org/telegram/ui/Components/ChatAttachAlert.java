@@ -4362,6 +4362,15 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
     public void show() {
         super.show();
         buttonPressed = false;
+        if (baseFragment instanceof ChatActivity) {
+            ChatActivity chatActivity = (ChatActivity) baseFragment;
+            if (commentTextView != null) {
+                commentTextView.setChatInfo(chatActivity.getCurrentChatInfo());
+            }
+            if (topCommentTextView != null) {
+                topCommentTextView.setChatInfo(chatActivity.getCurrentChatInfo());
+            }
+        }
         updateDoneItemEnabled();
         openTransitionFinished = false;
         applyNavigationBar();
