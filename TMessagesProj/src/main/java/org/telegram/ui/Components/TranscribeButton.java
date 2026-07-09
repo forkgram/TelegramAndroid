@@ -32,6 +32,9 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.forkgram.ForkOfflineTranscribe;
+import org.telegram.messenger.forkgram.TranscriberProvider;
+import org.telegram.messenger.forkgram.VoiceTranscriptionRoute;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
@@ -114,7 +117,7 @@ public class TranscribeButton {
 
         this.isOpen = false;
         this.shouldBeOpen = false;
-        premium = parent.getMessageObject() != null && (UserConfig.getInstance(parent.getMessageObject().currentAccount).isPremium() || org.telegram.messenger.CloudflareSTT.isConfigured());
+        premium = parent.getMessageObject() != null && (UserConfig.getInstance(parent.getMessageObject().currentAccount).isPremium() || org.telegram.messenger.CloudflareSTT.isConfigured() || org.telegram.messenger.forkgram.ForkOfflineTranscribe.isActive());
 
         loadingFloat = new AnimatedFloat(parent, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
         animatedDrawLock = new AnimatedFloat(parent, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -208,6 +211,12 @@ public class TranscribeButton {
             return;
         }
         clickedToOpen = false;
+        if (!shouldBeOpen && loading && isOfflineTranscribing(parent.getMessageObject())) {
+            setLoading(false, true);
+            pressed = false;
+            transcribePressed(parent.getMessageObject(), false, parent.getDelegate());
+            return;
+        }
         boolean processClick, toOpen = !shouldBeOpen;
         if (!shouldBeOpen) {
             processClick = !loading;
@@ -644,6 +653,7 @@ public class TranscribeButton {
 
     private static HashMap<Long, MessageObject> transcribeOperationsById;
     private static HashMap<Integer, MessageObject> transcribeOperationsByDialogPosition;
+    private static HashMap<Integer, org.telegram.messenger.forkgram.TranscriptionCancellable> offlineTranscribeOperations;
     private static ArrayList<Integer> videoTranscriptionsOpen;
 
     public static void openVideoTranscription(MessageObject messageObject) {
@@ -673,6 +683,10 @@ public class TranscribeButton {
         );
     }
 
+    public static boolean isOfflineTranscribing(MessageObject messageObject) {
+        return offlineTranscribeOperations != null && messageObject != null && offlineTranscribeOperations.containsKey((Integer) reqInfoHash(messageObject));
+    }
+
     private static void transcribePressed(MessageObject messageObject, boolean open, ChatMessageCell.ChatMessageCellDelegate delegate) {
         if (messageObject == null || messageObject.messageOwner == null || !messageObject.isSent()) {
             return;
@@ -683,14 +697,23 @@ public class TranscribeButton {
         long dialogId = DialogObject.getPeerDialogId(peer);
         int messageId = messageObject.messageOwner.id;
         if (open) {
-            if (messageObject.messageOwner.voiceTranscription != null && messageObject.messageOwner.voiceTranscriptionFinal && (!messageObject.messageOwner.voiceTranscriptionLocal || useLocal(messageObject))) {
+            final boolean secret = isSecret(messageObject);
+            final String providerId = secret ? "" : ForkOfflineTranscribe.selectedProviderId();
+            final TranscriberProvider provider = providerId.isEmpty() ? null : ForkOfflineTranscribe.selectedProvider();
+            final boolean providerAvailable = provider != null && providerId.equals(provider.id());
+            final VoiceTranscriptionRoute voiceRoute = VoiceTranscriptionRoute.select(
+                secret, useLocal(messageObject), !providerId.isEmpty(), providerAvailable,
+                ForkOfflineTranscribe.hasVoiceConsent(providerId));
+            boolean offlineRetry = TextUtils.isEmpty(messageObject.messageOwner.voiceTranscription)
+                && voiceRoute == VoiceTranscriptionRoute.EXTERNAL;
+            if (messageObject.messageOwner.voiceTranscription != null && messageObject.messageOwner.voiceTranscriptionFinal && (!messageObject.messageOwner.voiceTranscriptionLocal || useLocal(messageObject)) && !offlineRetry) {
                 TranscribeButton.openVideoTranscription(messageObject);
                 messageObject.messageOwner.voiceTranscriptionOpen = true;
                 MessagesStorage.getInstance(account).updateMessageVoiceTranscriptionOpen(dialogId, messageId, messageObject.messageOwner);
                 AndroidUtilities.runOnUIThread(() -> {
                     NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, null, null, (Boolean) true, (Boolean) true);
                 });
-            } else if (useLocal(messageObject)) {
+            } else if (voiceRoute == VoiceTranscriptionRoute.BUILT_IN) {
                 // [DICTATION] the model isn't here and won't download by itself (auto-download off for this network):
                 // nothing would transcribe — the speech settings instead, where it's downloaded by hand
                 final org.telegram.ui.Dictation.DictationAsr.Route route = org.telegram.ui.Dictation.DictationAsr.route(
@@ -700,11 +723,94 @@ public class TranscribeButton {
                 } else {
                     transcribeLocally(messageObject, delegate);
                 }
-            } else if (isSecret(messageObject)) {
-                localFailed(messageObject); // nothing to ask the server about: it has no such message
+            } else if (voiceRoute == VoiceTranscriptionRoute.BLOCKED) {
+                if (secret) {
+                    localFailed(messageObject);
+                } else {
+                    NotificationCenter.getGlobalInstance().postNotificationName(
+                        NotificationCenter.showBulletin, Bulletin.TYPE_ERROR,
+                        LocaleController.getString(R.string.ExternalVoiceTranscriptionSelectAgain));
+                }
             } else {
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("sending Transcription request, msg_id=" + messageId + " dialog_id=" + dialogId);
+                }
+                if (voiceRoute == VoiceTranscriptionRoute.EXTERNAL) {
+                    File path = null;
+                    String attachPath = messageObject.messageOwner.attachPath;
+                    if (!TextUtils.isEmpty(attachPath)) {
+                        File temp = new File(attachPath);
+                        if (temp.exists()) {
+                            path = temp;
+                        }
+                    }
+                    if (path == null) {
+                        path = org.telegram.messenger.FileLoader.getInstance(account).getPathToMessage(messageObject.messageOwner);
+                        if (path != null && !path.exists()) {
+                            path = null;
+                        }
+                    }
+                    if (path == null) {
+                        path = org.telegram.messenger.FileLoader.getInstance(account).getPathToAttach(messageObject.getDocument(), true);
+                    }
+                    if (path == null || !path.exists()) {
+                        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject);
+                        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.updateTranscriptionLock);
+                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.getString(R.string.PleaseDownload));
+                        return;
+                    }
+                    long id = org.telegram.messenger.Utilities.random.nextLong();
+                    if (transcribeOperationsByDialogPosition == null) {
+                        transcribeOperationsByDialogPosition = new HashMap<>();
+                    }
+                    transcribeOperationsByDialogPosition.put(reqInfoHash(messageObject), messageObject);
+                    org.telegram.messenger.forkgram.TranscriptionCancellable cancellable = ForkOfflineTranscribe.requestTranscription(provider, path.getAbsolutePath(), "", (partial) -> AndroidUtilities.runOnUIThread(() -> {
+                        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, (Long) id, (String) partial, (Boolean) true, (Boolean) false);
+                    }), (text, exception) -> {
+                        if (offlineTranscribeOperations != null) {
+                            offlineTranscribeOperations.remove(reqInfoHash(messageObject));
+                        }
+                        if (text != null) {
+                            if (transcribeOperationsById == null) {
+                                transcribeOperationsById = new HashMap<>();
+                            }
+                            transcribeOperationsById.put(id, messageObject);
+                            messageObject.messageOwner.voiceTranscriptionId = id;
+
+                            final long duration = SystemClock.elapsedRealtime() - start;
+                            TranscribeButton.openVideoTranscription(messageObject);
+                            messageObject.messageOwner.voiceTranscriptionOpen = true;
+                            messageObject.messageOwner.voiceTranscriptionFinal = true;
+
+                            MessagesStorage.getInstance(account).updateMessageVoiceTranscription(dialogId, messageId, text, messageObject.messageOwner);
+                            AndroidUtilities.runOnUIThread(() -> finishTranscription(messageObject, id, text), Math.max(0, minDuration - duration));
+                        } else {
+                            final boolean cancelled = exception instanceof org.telegram.messenger.forkgram.TranscriptionCancelledException;
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (transcribeOperationsByDialogPosition != null) {
+                                    transcribeOperationsByDialogPosition.remove(reqInfoHash(messageObject));
+                                }
+                                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject);
+                                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.updateTranscriptionLock);
+                                if (!cancelled) {
+                                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.getString(R.string.ErrorOccurred));
+                                }
+                            });
+                        }
+                    });
+                    if (cancellable != null) {
+                        if (offlineTranscribeOperations == null) {
+                            offlineTranscribeOperations = new HashMap<>();
+                        }
+                        offlineTranscribeOperations.put(reqInfoHash(messageObject), cancellable);
+                    } else {
+                        transcribeOperationsByDialogPosition.remove(reqInfoHash(messageObject));
+                        NotificationCenter.getInstance(account).postNotificationName(
+                            NotificationCenter.voiceTranscriptionUpdate, messageObject);
+                        NotificationCenter.getInstance(account).postNotificationName(
+                            NotificationCenter.updateTranscriptionLock);
+                    }
+                    return;
                 }
                 if (org.telegram.messenger.CloudflareSTT.isConfigured()) {
                     File path = null;
@@ -853,6 +959,12 @@ public class TranscribeButton {
             if (transcribeOperationsByDialogPosition != null) {
                 transcribeOperationsByDialogPosition.remove((Integer) reqInfoHash(messageObject));
             }
+            if (offlineTranscribeOperations != null) {
+                org.telegram.messenger.forkgram.TranscriptionCancellable pending = offlineTranscribeOperations.remove((Integer) reqInfoHash(messageObject));
+                if (pending != null) {
+                    pending.cancel();
+                }
+            }
             messageObject.messageOwner.voiceTranscriptionOpen = false;
             MessagesStorage.getInstance(account).updateMessageVoiceTranscriptionOpen(dialogId, messageId, messageObject.messageOwner);
             AndroidUtilities.runOnUIThread(() -> {
@@ -949,6 +1061,10 @@ public class TranscribeButton {
      */
     private static boolean isCloudPending(MessageObject messageObject) {
         if (messageObject == null || messageObject.messageOwner == null || !useLocal(messageObject) || isSecret(messageObject)) return false;
+        if (isOfflineTranscribing(messageObject)
+            || ForkOfflineTranscribe.hasVoiceConsent(ForkOfflineTranscribe.selectedProviderId())) {
+            return false;
+        }
         final TLRPC.Message owner = messageObject.messageOwner;
         if (owner.voiceTranscriptionLocal || owner.voiceTranscriptionFinal || localTranscriptions.containsKey(reqInfoHash(messageObject))) return false;
         return owner.voiceTranscriptionOpen || isTranscribing(messageObject); // a reply with "pending", or the request still on its way
@@ -1273,7 +1389,7 @@ public class TranscribeButton {
         if (messageObject == null || messageObject.messageOwner == null) {
             return false;
         }
-        if (org.telegram.messenger.CloudflareSTT.isConfigured()) {
+        if (org.telegram.messenger.CloudflareSTT.isConfigured() || org.telegram.messenger.forkgram.ForkOfflineTranscribe.isActive()) {
             return false;
         }
         if (isFreeTranscribeInChat(messageObject) || useLocal(messageObject)) {
