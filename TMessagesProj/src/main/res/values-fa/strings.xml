@@ -255,4 +255,6 @@
     <string name="FolderTabsStyleInfo">انتخاب کنید که پوشه‌ها چگونه در نوار زبانه‌ها نمایش داده شوند. آیکون هر پوشه را در تنظیمات همان پوشه تعیین کنید.</string>
     <string name="ShareDeleteOriginals">حذف پیام‌های اصلی</string>
     <string name="SendAsSinglePhoto">ارسال به‌صورت یک عکس</string>
+    <string name="ExternalVoiceTranscriptionConsent">پیام‌های صوتی‌ای را که برای تبدیل به متن انتخاب می‌کنید به %1$s بسپاریم؟ ممکن است آن برنامه صدا را به سروری که در آن تنظیم شده است ارسال کند. گفت‌وگوهای محرمانه همیشه در همین دستگاه باقی می‌مانند.</string>
+    <string name="ExternalVoiceTranscriptionSelectAgain">برنامهٔ تبدیل گفتار به متن را در تنظیمات Fork بررسی کنید و دوباره آن را انتخاب کنید.</string>
 </resources>
