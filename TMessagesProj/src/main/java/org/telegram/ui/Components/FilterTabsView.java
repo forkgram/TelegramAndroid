@@ -1448,6 +1448,10 @@ public class FilterTabsView extends FrameLayout {
         return tabs.get(i);
     }
 
+    public int getTabPositionById(int id) {
+        return idToPosition.get(id, -1);
+    }
+
     public void finishAddingTabs(boolean animated) {
         listView.setItemAnimator(animated ? itemAnimator : null);
         adapter.notifyDataSetChanged();
@@ -1724,6 +1728,7 @@ public class FilterTabsView extends FrameLayout {
                     ignoreLayout = false;
                 }
                 updateTabsWidths();
+                invalidated = false;
             }
         }
         final int height = getPaddingTop() + dp(TABS_HEIGHT_DP) + getPaddingBottom() + (int) getUnreadOnlyBannerHeight();
