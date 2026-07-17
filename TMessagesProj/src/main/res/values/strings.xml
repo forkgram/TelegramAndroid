@@ -12556,4 +12556,12 @@
     <string name="SimBindLimitedText">Some features are limited until the SIM card with your number **%1$s** is confirmed in this phone.</string>
     <string name="TimelinePrecisionTip">Hold a handle to trim precisely</string>
     <string name="TimelineSecondsShort">%1$s s</string>
+
+
+    <string name="FolderIcon">Folder icon</string>
+    <string name="FolderTabsStyle">Folder tabs</string>
+    <string name="FolderTabsStyleText">Labels</string>
+    <string name="FolderTabsStyleIconText">Icons and labels</string>
+    <string name="FolderTabsStyleIcon">Icons</string>
+    <string name="FolderTabsStyleInfo">Choose how folders appear in the tab bar. Assign an icon to each folder in its settings.</string>
 </resources>

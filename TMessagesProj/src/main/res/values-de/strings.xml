@@ -1602,6 +1602,12 @@
     <string name="RemindDayYearAt">\'Am\' d\'.\' MMM yyyy \'um\' HH:mm \'erinnern\'</string>
     <string name="AppIconAdaptive">Adaptiv</string>
     <string name="PasskeyGoogleManagerInfo">Der Google Passwortmanager akzeptiert keine Passkeys aus dieser App. Wähle einen anderen Passwortmanager, etwa Bitwarden oder KeePassDX.</string>
+    <string name="FolderIcon">Ordnersymbol</string>
+    <string name="FolderTabsStyle">Ordner-Tabs</string>
+    <string name="FolderTabsStyleText">Beschriftungen</string>
+    <string name="FolderTabsStyleIconText">Symbole und Beschriftungen</string>
+    <string name="FolderTabsStyleIcon">Symbole</string>
+    <string name="FolderTabsStyleInfo">Lege fest, wie Ordner in der Tab-Leiste erscheinen. Ein Symbol kannst du in den Einstellungen jedes Ordners festlegen.</string>
     <string name="ExternalVoiceTranscriptionConsent">Sprachnachrichten, die du transkribieren möchtest, an %1$s weitergeben? Diese App kann die Audiodaten an einen dort konfigurierten Server senden. Geheime Chats bleiben immer auf diesem Gerät.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Überprüfe die Transkriptions-App in den Fork-Einstellungen und wähle sie erneut aus.</string>
 </resources>
