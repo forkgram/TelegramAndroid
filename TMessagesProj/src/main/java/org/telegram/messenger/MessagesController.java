@@ -1128,6 +1128,7 @@ public class MessagesController extends BaseController implements NotificationCe
         public ArrayList<TLGen_Dialog> dialogs = new ArrayList<>();
         public ArrayList<TLGen_Dialog> dialogsForward = new ArrayList<>();
         public int color;
+        public String emoticon;
         public boolean title_noanimate;
 
         public ArrayList<TL_chatlists.TL_exportedChatlistInvite> invites = null;
