@@ -3,6 +3,7 @@
 #include "tgnet/BuffersStorage.h"
 #include "tgnet/NativeByteBuffer.h"
 #include "tgnet/ConnectionsManager.h"
+#include "tgnet/EngineStreamHost.h"
 #include "tgnet/MTProtoScheme.h"
 #include "tgnet/FileLog.h"
 #include "tgnet/DhPrime.h"
@@ -237,6 +238,33 @@ void setProxySettings(JNIEnv *env, jclass c, jint instanceNum, jstring address, 
     }
     if (secretStr != 0) {
         env->ReleaseStringUTFChars(secret, secretStr);
+    }
+}
+
+void setWebSocketConfig(JNIEnv *env, jclass c, jint instanceNum, jboolean enabled, jstring userDomain, jstring pool) {
+    const char *userDomainStr = env->GetStringUTFChars(userDomain, 0);
+    const char *poolStr = env->GetStringUTFChars(pool, 0);
+    std::vector<std::string> domains;
+    if (poolStr != nullptr) {
+        std::string joined = poolStr;
+        size_t start = 0;
+        while (start < joined.size()) {
+            size_t nl = joined.find('\n', start);
+            if (nl == std::string::npos) {
+                nl = joined.size();
+            }
+            if (nl > start) {
+                domains.push_back(joined.substr(start, nl - start));
+            }
+            start = nl + 1;
+        }
+    }
+    ConnectionsManager::getInstance(instanceNum).setWebSocketConfig(enabled, userDomainStr != nullptr ? userDomainStr : "", domains);
+    if (userDomainStr != 0) {
+        env->ReleaseStringUTFChars(userDomain, userDomainStr);
+    }
+    if (poolStr != 0) {
+        env->ReleaseStringUTFChars(pool, poolStr);
     }
 }
 
@@ -513,6 +541,7 @@ static JNINativeMethod ConnectionsManagerMethods[] = {
         {"native_bindRequestToGuid", "(III)V", (void *) bindRequestToGuid},
         {"native_applyDatacenterAddress", "(IILjava/lang/String;I)V", (void *) applyDatacenterAddress},
         {"native_setProxySettings", "(ILjava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", (void *) setProxySettings},
+        {"native_setWebSocketConfig", "(IZLjava/lang/String;Ljava/lang/String;)V", (void *) setWebSocketConfig},
         {"native_getConnectionState", "(I)I", (void *) getConnectionState},
         {"native_setUserId", "(IJ)V", (void *) setUserId},
         {"native_setSimBindFrozen", "(IZ)V", (void *) setSimBindFrozen},
@@ -551,6 +580,7 @@ inline int registerNativeMethods(JNIEnv *env, const char *className, JNINativeMe
 
 extern "C" int registerNativeTgNetFunctions(JavaVM *vm, JNIEnv *env) {
     java = vm;
+    if (!EngineStreamHost::initialize(vm, env)) return JNI_FALSE;
     
     if (!registerNativeMethods(env, NativeByteBufferClassPathName, NativeByteBufferMethods, sizeof(NativeByteBufferMethods) / sizeof(NativeByteBufferMethods[0]))) {
         return JNI_FALSE;

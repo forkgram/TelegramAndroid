@@ -74,6 +74,7 @@ public:
     void setIpStrategy(uint8_t value);
     void init(uint32_t version, int32_t layer, int32_t apiId, std::string deviceModel, std::string systemVersion, std::string appVersion, std::string langCode, std::string systemLangCode, std::string configPath, std::string logPath, std::string regId, std::string cFingerprint, std::string installerId, std::string packageId, int32_t timezoneOffset, int64_t userId, bool userPremium, bool isPaused, bool enablePushConnection, bool hasNetwork, int32_t networkType, int32_t performanceClass);
     void setProxySettings(std::string address, uint16_t port, std::string username, std::string password, std::string secret);
+    void setWebSocketConfig(bool value, std::string userDomain, std::vector<std::string> pool);
     void setLangCode(std::string langCode);
     void setRegId(std::string regId);
     void setSystemLangCode(std::string langCode);
@@ -135,6 +136,8 @@ private:
     void engineDestroyMainSessions();
     void engineApplyAddresses(uint32_t datacenterId);
     void engineApplyProxy();
+    void engineApplyWebRoutes();
+    void engineConfigureWebRoutes(uint64_t handle, uint32_t datacenterId, bool media);
     void engineApplyEnvironment();
     void engineSetOnline(bool online);
     void engineSetPaused(bool paused);
@@ -188,6 +191,9 @@ private:
     std::string proxyAddress = "";
     std::string proxySecret = "";
     uint16_t proxyPort = 1080;
+    bool useWebSocket = false;
+    std::string webSocketUserDomain = "";
+    std::vector<std::string> webSocketDomainPool;
     int32_t lastPingProxyId = 2000000;
 
     pthread_t networkThread;

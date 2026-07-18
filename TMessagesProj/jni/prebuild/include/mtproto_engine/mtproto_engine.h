@@ -345,6 +345,7 @@ enum {
     MTTransportTcp = 0,
     MTTransportHttp = 1,
     MTTransportAuto = 2,
+    MTTransportWebSocketPreferred = 3,
 };
 
 /* Which transports the session may use; HTTP goes to `http_port`, or to each address's own port
@@ -365,6 +366,8 @@ typedef struct {
 
 /* NULL: none. */
 void mt_session_set_web_endpoint(MTEngine *engine, MTSessionHandle session, const MTWebEndpoint *endpoint);
+/* Preferred WebSocket routes, in attempt order; count 0 restores TCP. */
+void mt_session_set_preferred_web_routes(MTEngine *engine, MTSessionHandle session, const MTWebEndpoint *endpoints, size_t count);
 /* Telegram Web's own endpoints for the session's datacenter: {pluto,venus,aurora,vesta,flora}.web.telegram.org
    (the -1 fronts for sessions other than the main one), /apiws and /apiw1, or /apiws_test and
    /apiw_test1 for the test servers. */
