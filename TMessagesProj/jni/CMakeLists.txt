@@ -112,6 +112,20 @@ add_subdirectory(
         ${CMAKE_CURRENT_BINARY_DIR}/prisma
         EXCLUDE_FROM_ALL)
 
+#nghttp2 (vendored HTTP/2 framing and HPACK; no TLS dependency)
+file(GLOB NGHTTP2_SOURCES third_party/nghttp2/lib/*.c)
+add_library(nghttp2 STATIC ${NGHTTP2_SOURCES})
+target_include_directories(nghttp2 PUBLIC
+        third_party/nghttp2/lib/includes)
+target_include_directories(nghttp2 PRIVATE
+        third_party/nghttp2
+        third_party/nghttp2/lib)
+target_compile_definitions(nghttp2 PRIVATE
+        HAVE_CONFIG_H
+        _POSIX_C_SOURCE=200809L)
+target_compile_options(nghttp2 PRIVATE
+        -Oz -fno-strict-aliasing)
+
 #tgnet
 add_library(tgnet STATIC
         openssl/aes_ige.c
@@ -124,6 +138,7 @@ add_library(tgnet STATIC
         tgnet/ConnectionsManager.cpp
         tgnet/TLSHello.cpp
         tgnet/ConnectionSocket.cpp
+        tgnet/H2Transport.cpp
         tgnet/Datacenter.cpp
         tgnet/EventObject.cpp
         tgnet/FileLog.cpp
@@ -154,7 +169,9 @@ add_library(tgrust STATIC IMPORTED)
 set_target_properties(tgrust PROPERTIES
         IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/prebuild/lib/${ANDROID_ABI}/libtgrust.a)
 target_link_libraries(tgnet
+        ssl
         crypto
+        nghttp2
         tgrust)
 
 # Wallet Engine: the generated UniFFI C++20 wrapper over its scaffolding in tgrust.
