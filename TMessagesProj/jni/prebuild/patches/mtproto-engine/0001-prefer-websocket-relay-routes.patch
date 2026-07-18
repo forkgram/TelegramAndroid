@@ -1,0 +1,549 @@
+diff --git i/crates/mtproto-engine/src/lib.rs w/crates/mtproto-engine/src/lib.rs
+index bac12ee..fdc70b1 100644
+--- i/crates/mtproto-engine/src/lib.rs
++++ w/crates/mtproto-engine/src/lib.rs
+@@ -339,6 +339,16 @@ impl Engine {
+         self.post(handle, Command::SetWebEndpoint(handle, endpoint.map(Box::new)));
+     }
+ 
++    /// A preferred WebSocket route pool, empty to return to TCP.
++    pub fn set_preferred_web_routes(&self, handle: SessionHandle, routes: Vec<WebEndpoint>) {
++        self.set_preferred_media_routes(handle, routes, false);
++    }
++
++    /// The media relay may prefer HTTP/2 POSTs over the same host's WebSocket.
++    pub fn set_preferred_media_routes(&self, handle: SessionHandle, routes: Vec<WebEndpoint>, prefer_http2: bool) {
++        self.post(handle, Command::SetPreferredWebRoutes(handle, routes, prefer_http2));
++    }
++
+     /// Telegram Web's own endpoint for the session's datacenter and role (`WebEndpoint::telegram`).
+     pub fn use_telegram_web(&self, handle: SessionHandle, test: bool) {
+         self.post(handle, Command::UseTelegramWeb(handle, test));
+diff --git i/crates/mtproto-engine/src/session_http.rs w/crates/mtproto-engine/src/session_http.rs
+index c1ab28f..d6b1527 100644
+--- i/crates/mtproto-engine/src/session_http.rs
++++ w/crates/mtproto-engine/src/session_http.rs
+@@ -289,6 +289,9 @@ impl SessionRuntime {
+     }
+ 
+     fn http_candidates(&self) -> Vec<HttpCandidate> {
++        if self.preferred_http2_active() {
++            return self.web_endpoint().map(|web| HttpCandidate { host: web.host.clone(), port: web.port, web: true }).into_iter().collect();
++        }
+         let mut candidates: Vec<HttpCandidate> = self
+             .setup
+             .addresses
+@@ -1899,7 +1902,7 @@ pub(super) struct AutoState {
+     /// The WebSocket endpoint answered probes and then failed the session this many times; it is not
+     /// probed before `websocket_retry_at`.
+     websocket_give_ups: u32,
+-    websocket_retry_at: f64,
++    pub(super) websocket_retry_at: f64,
+     websocket_adopted_at: f64,
+     probe_failures: u32,
+     probe_retry_at: f64,
+@@ -2040,7 +2043,8 @@ impl SessionRuntime {
+             host: web.address.clone().unwrap_or_else(|| web.host.clone()),
+             port: web.port,
+             tls_server_name: Some(web.host.clone()),
+-            alpn: vec!["http/1.1".into()],
++            // A preferred media host can provide an HTTP/2-backed logical HTTP stream.
++            alpn: vec![if self.preferred_http2_active() { "h2" } else { "http/1.1" }.into()],
+             carrier: false,
+         };
+         let pipe = streams.open(&target, token, signal).ok()?;
+@@ -2251,6 +2255,7 @@ impl SessionRuntime {
+ 
+     pub(super) fn note_websocket_answered(&mut self) {
+         self.auto.probe_failures = 0;
++        self.preferred_web_answered();
+     }
+ 
+     pub(super) fn note_left_websocket(&mut self, now: Now) {
+@@ -2288,6 +2293,7 @@ impl SessionRuntime {
+         self.auto.probe_timeouts = 0;
+         self.auto.websocket_give_ups = 0;
+         self.auto.websocket_retry_at = 0.0;
++        self.preferred_http2_skipped = false;
+         if self.auto.on_http || self.auto.on_websocket {
+             self.drop_racer(registry);
+             self.auto.back_on_tcp_at = None;
+@@ -2467,7 +2473,8 @@ impl SessionRuntime {
+         resolver: &mut dyn Resolve,
+         rng: &mut OsRandom,
+     ) {
+-        if !(self.auto.on_http || self.auto.on_websocket)
++        if self.setup.transport == crate::types::TransportPreference::WebSocketPreferred
++            || !(self.auto.on_http || self.auto.on_websocket)
+             || self.racer.is_some()
+             || now.mono < self.auto.tcp_recheck_at
+             || !self.wants_connection(now)
+diff --git i/crates/mtproto-engine/src/session_runtime.rs w/crates/mtproto-engine/src/session_runtime.rs
+index 0ebf3a1..b88f04d 100644
+--- i/crates/mtproto-engine/src/session_runtime.rs
++++ w/crates/mtproto-engine/src/session_runtime.rs
+@@ -228,6 +228,11 @@ pub struct SessionRuntime {
+     /// Set while the session runs over HTTP instead of a stream connection.
+     http: Option<HttpState>,
+     auto: AutoState,
++    preferred_web_routes: Vec<crate::types::WebEndpoint>,
++    preferred_web_index: usize,
++    preferred_web_tries: usize,
++    preferred_http2: bool,
++    pub(super) preferred_http2_skipped: bool,
+     /// Set when the engine runs PFS itself.
+     pfs: Option<PfsState>,
+     /// Counts the sessions (keys) the runtime installed, so that answers for an earlier one are told apart.
+@@ -303,6 +308,11 @@ impl SessionRuntime {
+             jitter_state: rng.next_u64() | 1,
+             http: (setup.transport == crate::types::TransportPreference::Http).then(HttpState::default),
+             auto: AutoState::default(),
++            preferred_web_routes: Vec::new(),
++            preferred_web_index: 0,
++            preferred_web_tries: 0,
++            preferred_http2: false,
++            preferred_http2_skipped: false,
+             pfs: None,
+             rpc_generation: 0,
+             hints: Arc::default(),
+@@ -694,6 +704,8 @@ impl SessionRuntime {
+         if self.setup.transport == transport && self.setup.http_port == http_port {
+             return;
+         }
++        let websocket_changed = self.setup.transport == crate::types::TransportPreference::WebSocketPreferred
++            || transport == crate::types::TransportPreference::WebSocketPreferred;
+         self.setup.transport = transport;
+         self.setup.http_port = http_port;
+         self.reset_auto(registry, now, false);
+@@ -702,10 +714,15 @@ impl SessionRuntime {
+                 self.leave_http(registry, now);
+                 self.enter_http(registry, now);
+             }
+-            crate::types::TransportPreference::Tcp | crate::types::TransportPreference::Auto => {
++            crate::types::TransportPreference::Tcp
++            | crate::types::TransportPreference::Auto
++            | crate::types::TransportPreference::WebSocketPreferred => {
+                 self.leave_http(registry, now);
+             }
+         }
++        if websocket_changed {
++            self.close_connection(registry, now, false);
++        }
+         self.next_attempt_at = now.mono;
+         self.reset_failures();
+         self.flaps = 0;
+@@ -886,6 +903,74 @@ impl SessionRuntime {
+         self.retire_web_conns(registry, now);
+         self.setup.web = endpoint;
+         self.cancel_http_probe(registry);
++        if self.setup.transport == crate::types::TransportPreference::WebSocketPreferred {
++            self.reset_auto(registry, now, false);
++            self.close_connection(registry, now, false);
++            self.reset_failures();
++            self.next_attempt_at = now.mono;
++        }
++    }
++
++    pub fn set_preferred_web_routes(&mut self, routes: Vec<crate::types::WebEndpoint>, prefer_http2: bool, registry: &Registry, now: Now) {
++        let preferred = if routes.is_empty() {
++            crate::types::TransportPreference::Tcp
++        } else {
++            crate::types::TransportPreference::WebSocketPreferred
++        };
++        let media_changed = self.preferred_http2 != prefer_http2;
++        if self.preferred_web_routes == routes && self.setup.transport == preferred && !media_changed {
++            return;
++        }
++        let index = self.setup.web.as_ref().and_then(|current| routes.iter().position(|route| route == current)).unwrap_or(0);
++        let endpoint = routes.get(index).cloned();
++        let route_changed = self.setup.web != endpoint;
++        self.preferred_http2 = prefer_http2;
++        if media_changed || route_changed {
++            self.preferred_http2_skipped = false;
++        }
++        if media_changed && !route_changed && self.setup.transport == preferred {
++            self.reset_auto(registry, now, false);
++            self.close_connection(registry, now, false);
++            self.reset_failures();
++            self.next_attempt_at = now.mono;
++        }
++        self.preferred_web_routes = routes;
++        self.preferred_web_index = index;
++        self.preferred_web_tries = 0;
++        self.set_web_endpoint(endpoint, registry, now);
++        self.set_transport(preferred, None, now, registry);
++    }
++
++    pub(super) fn advance_preferred_web_route(&mut self) -> bool {
++        if self.setup.transport != crate::types::TransportPreference::WebSocketPreferred || self.preferred_web_routes.is_empty() {
++            return false;
++        }
++        self.preferred_web_tries += 1;
++        self.preferred_http2_skipped = false;
++        self.preferred_web_index = (self.preferred_web_index + 1) % self.preferred_web_routes.len();
++        self.setup.web = Some(self.preferred_web_routes[self.preferred_web_index].clone());
++        if self.preferred_web_tries >= self.preferred_web_routes.len().min(3) {
++            self.preferred_web_tries = 0;
++            return false;
++        }
++        self.reset_failures();
++        true
++    }
++
++    pub(super) fn preferred_http2_active(&self) -> bool {
++        self.setup.transport == crate::types::TransportPreference::WebSocketPreferred
++            && self.auto.on_http
++            && self.preferred_http2
++            && self.setup.proxy.is_none()
++    }
++
++    fn should_prefer_http2(&self) -> bool {
++        self.preferred_http2 && !self.preferred_http2_skipped
++            && self.web_endpoint().is_some_and(|web| !web.host.ends_with(".web.telegram.org"))
++    }
++
++    pub(super) fn preferred_web_answered(&mut self) {
++        self.preferred_web_tries = 0;
+     }
+ 
+     pub fn share_uploads(&mut self, uploads: Arc<Uploads>) {
+@@ -1350,6 +1435,21 @@ impl SessionRuntime {
+         if self.setup.web_proxy() {
+             return self.start_carrier_connection(registry, now, rng);
+         }
++        if self.setup.transport == crate::types::TransportPreference::WebSocketPreferred
++            && self.setup.proxy.is_none()
++            && self.websocket_possible()
++            && now.mono >= self.auto.websocket_retry_at
++            && !self.auto.on_websocket
++        {
++            if self.should_prefer_http2() {
++                self.enter_http(registry, now);
++                self.auto.on_http = true;
++                return;
++            }
++            self.auto.on_websocket = true;
++            self.note_websocket_adopted(now);
++            self.apply_keepalive();
++        }
+         if self.auto.on_websocket {
+             return self.start_websocket_connection(registry, now, rng);
+         }
+@@ -2418,12 +2518,23 @@ impl SessionRuntime {
+         let generation = self.hints.generation();
+         if generation != self.network_generation {
+             self.network_generation = generation;
+-            if self.setup.transport == crate::types::TransportPreference::Auto {
++            if matches!(
++                self.setup.transport,
++                crate::types::TransportPreference::Auto | crate::types::TransportPreference::WebSocketPreferred
++            ) {
+                 self.note_network_changed(registry, now);
+             }
+         }
+         self.refresh_uploads(now);
+         self.drive_pfs(registry, now, callbacks, rng);
++        if self.preferred_http2_active() && (self.open_failures() >= 2 || self.rejections >= 2) {
++            self.leave_http(registry, now);
++            self.auto.on_http = false;
++            self.preferred_http2_skipped = true;
++            self.reset_failures();
++            self.rejections = 0;
++            self.next_attempt_at = now.mono;
++        }
+         if self.http.is_some() {
+             if self.auto.on_http {
+                 if self.racer.as_ref().is_some_and(|racer| now.mono - racer.started_at > RACE_VERIFY_TIMEOUT) {
+diff --git i/crates/mtproto-engine/src/session_websocket.rs w/crates/mtproto-engine/src/session_websocket.rs
+index dac0431..01a1071 100644
+--- i/crates/mtproto-engine/src/session_websocket.rs
++++ w/crates/mtproto-engine/src/session_websocket.rs
+@@ -174,6 +174,11 @@ impl SessionRuntime {
+             Some(connection) => self.connection = Some(connection),
+             None => {
+                 self.auto.on_websocket = false;
++                if self.setup.transport == crate::types::TransportPreference::WebSocketPreferred
++                    && !self.advance_preferred_web_route()
++                {
++                    self.demote_websocket(now);
++                }
+                 self.apply_keepalive();
+                 self.next_attempt_at = now.mono;
+             }
+@@ -185,6 +190,10 @@ impl SessionRuntime {
+     /// every session.
+     pub(super) fn settle_websocket(&mut self, now: Now, callbacks: &Arc<dyn EngineCallbacks>) {
+         if self.auto.on_websocket && self.failures >= WEBSOCKET_MAX_FAILURES {
++            if self.advance_preferred_web_route() {
++                self.next_attempt_at = self.next_attempt_at.min(now.mono + 0.05);
++                return;
++            }
+             self.auto.on_websocket = false;
+             self.apply_keepalive();
+             self.next_attempt_at = self.next_attempt_at.min(now.mono + 0.05);
+diff --git i/crates/mtproto-engine/src/types.rs w/crates/mtproto-engine/src/types.rs
+index d97db54..1e9a84c 100644
+--- i/crates/mtproto-engine/src/types.rs
++++ w/crates/mtproto-engine/src/types.rs
+@@ -188,6 +188,8 @@ pub enum TransportPreference {
+     Http,
+     /// TCP, moving to HTTP while no TCP route gets through and back once one does.
+     Auto,
++    /// Prefer the configured WebSocket route, falling back to TCP after failure.
++    WebSocketPreferred,
+ }
+ 
+ #[derive(Debug, Clone)]
+diff --git i/crates/mtproto-engine/src/worker.rs w/crates/mtproto-engine/src/worker.rs
+index deae63f..cef2b57 100644
+--- i/crates/mtproto-engine/src/worker.rs
++++ w/crates/mtproto-engine/src/worker.rs
+@@ -40,6 +40,7 @@ pub enum Command {
+     SetProxy(SessionHandle, Option<ProxyConfig>),
+     SetTransport(SessionHandle, crate::types::TransportPreference, Option<u16>),
+     SetWebEndpoint(SessionHandle, Option<Box<crate::types::WebEndpoint>>),
++    SetPreferredWebRoutes(SessionHandle, Vec<crate::types::WebEndpoint>, bool),
+     UseTelegramWeb(SessionHandle, bool),
+     EnablePfs(SessionHandle, Box<crate::types::PfsSetup>),
+     OfferTemporaryKey(SessionHandle, Box<crate::types::BoundTemporaryKey>),
+@@ -421,6 +422,11 @@ impl Worker {
+                         session.set_web_endpoint(endpoint.map(|endpoint| *endpoint), self.poll.registry(), now);
+                     }
+                 }
++                Command::SetPreferredWebRoutes(handle, routes, prefer_http2) => {
++                    if let Some(session) = self.sessions.get_mut(&handle) {
++                        session.set_preferred_web_routes(routes, prefer_http2, self.poll.registry(), now);
++                    }
++                }
+                 Command::UseTelegramWeb(handle, test) => {
+                     if let Some(session) = self.sessions.get_mut(&handle) {
+                         let endpoint =
+diff --git i/crates/mtproto-engine/tests/websocket_route_memory.rs w/crates/mtproto-engine/tests/websocket_route_memory.rs
+index 4e36831..ee9f090 100644
+--- i/crates/mtproto-engine/tests/websocket_route_memory.rs
++++ w/crates/mtproto-engine/tests/websocket_route_memory.rs
+@@ -168,3 +168,160 @@ fn a_websocket_reconnect_does_not_wipe_the_route_memory() {
+         "the network was forgotten as one that blocks TCP although TCP never answered"
+     );
+ }
++
++#[test]
++fn preferred_websocket_uses_front_even_while_tcp_answers_and_disables_cleanly() {
++    let key = random_key(9312);
++    let server = TestServer::start(vec![key.clone()], ServerOptions::default());
++    let front = WebFront::start(server.address);
++    let collector = Arc::new(Collector::default());
++    let engine = engine(&collector);
++    let host = Arc::new(TestStreamHost::default());
++    host.attach(&engine);
++    let session = engine.create_session(setup(
++        server.address,
++        &key,
++        TransportPreference::WebSocketPreferred,
++        Some(web_endpoint(&front)),
++    ));
++    assert!(completed_within(&collector, &engine, session, 1..=2, Duration::from_secs(12)));
++    let initial = front.stats();
++    assert!(initial.websockets > 0 && initial.frames_in > 0);
++    assert_eq!(initial.violations, 0);
++    engine.set_transport(session, TransportPreference::Tcp, None);
++    assert!(completed_within(&collector, &engine, session, 3..=4, Duration::from_secs(12)));
++    assert_eq!(front.stats().websockets, initial.websockets);
++    assert_eq!(front.stats().frames_in, initial.frames_in);
++}
++
++#[test]
++fn preferred_websocket_falls_back_to_tcp_when_front_refuses_upgrade() {
++    let key = random_key(9313);
++    let server = TestServer::start(vec![key.clone()], ServerOptions::default());
++    let front = WebFront::start(server.address);
++    front.set_websocket_refused(true);
++    let collector = Arc::new(Collector::default());
++    let engine = engine(&collector);
++    let host = Arc::new(TestStreamHost::default());
++    host.attach(&engine);
++    let session = engine.create_session(setup(
++        server.address,
++        &key,
++        TransportPreference::WebSocketPreferred,
++        Some(web_endpoint(&front)),
++    ));
++    assert!(completed_within(&collector, &engine, session, 1..=2, Duration::from_secs(20)));
++    assert!(!host.targets.lock().unwrap().is_empty());
++    assert_eq!(front.stats().websockets, 0);
++    assert!(collector.logged("trying TCP again"));
++}
++
++
++#[test]
++fn preferred_pool_rotates_from_refused_front_to_healthy_relay() {
++    let key = random_key(9314);
++    let server = TestServer::start(vec![key.clone()], ServerOptions::default());
++    let first = WebFront::start(server.address);
++    first.set_websocket_refused(true);
++    let relay = WebFront::start(server.address);
++    let collector = Arc::new(Collector::default());
++    let engine = engine(&collector);
++    let host = Arc::new(TestStreamHost::default());
++    host.attach(&engine);
++    let mut setup = setup(server.address, &key, TransportPreference::Tcp, None);
++    setup.paused = true;
++    let session = engine.create_session(setup);
++    engine.set_preferred_web_routes(session, vec![web_endpoint(&first), web_endpoint(&relay)]);
++    engine.set_paused(session, false);
++    assert!(completed_within(&collector, &engine, session, 1..=2, Duration::from_secs(20)));
++    assert!(!first.stats().requests.is_empty());
++    assert_eq!(first.stats().websockets, 0);
++    assert!(relay.stats().websockets > 0);
++    assert_eq!(relay.stats().violations, 0);
++    engine.set_preferred_web_routes(session, Vec::new());
++    assert!(completed_within(&collector, &engine, session, 3..=4, Duration::from_secs(12)));
++    assert_eq!(relay.stats().websockets, 1);
++}
++
++
++/// Simulate the app's logical HTTP/1.1 stream backed by an H2 client. The Java bridge's actual
++/// multiplexed TLS protocol has separate tests; this proves engine routing, MTProto and fallback.
++struct MediaHost {
++    engine: Engine,
++    inner: Arc<TestStreamHost>,
++    targets: Mutex<Vec<mtproto_engine::StreamTarget>>,
++    refuse_h2: bool,
++}
++
++impl MediaHost {
++    fn attach(engine: &Engine, refuse_h2: bool) -> Arc<Self> {
++        let inner = Arc::new(TestStreamHost::default());
++        inner.attach_sink(Arc::new(engine.clone()));
++        let host = Arc::new(Self { engine: engine.clone(), inner, targets: Mutex::new(Vec::new()), refuse_h2 });
++        engine.set_stream_host(Some(host.clone()));
++        host
++    }
++    fn count_h2(&self) -> usize {
++        self.targets.lock().unwrap().iter().filter(|target| target.alpn == ["h2"]).count()
++    }
++}
++
++impl mtproto_engine::StreamHost for MediaHost {
++    fn open(&self, stream: mtproto_engine::StreamId, target: &mtproto_engine::StreamTarget) {
++        self.targets.lock().unwrap().push(target.clone());
++        let mut logical = target.clone();
++        if target.alpn == ["h2"] {
++            if self.refuse_h2 {
++                self.engine.stream_closed(stream, Some("HTTP/2 not negotiated".into()));
++                return;
++            }
++            logical.alpn = vec!["http/1.1".into()];
++        }
++        self.inner.open(stream, &logical);
++    }
++    fn write(&self, stream: mtproto_engine::StreamId, bytes: &[u8]) { self.inner.write(stream, bytes); }
++    fn close(&self, stream: mtproto_engine::StreamId) { self.inner.close(stream); }
++    fn resume(&self, stream: mtproto_engine::StreamId) { self.inner.resume(stream); }
++}
++
++#[test]
++fn preferred_media_relay_uses_http2_logical_stream_and_disables() {
++    let key = random_key(9315);
++    let server = TestServer::start(vec![key.clone()], ServerOptions::default());
++    let front = WebFront::start(server.address);
++    let collector = Arc::new(Collector::default());
++    let engine = engine(&collector);
++    let host = MediaHost::attach(&engine, false);
++    let mut setup = setup(server.address, &key, TransportPreference::Tcp, None);
++    setup.paused = true;
++    let session = engine.create_session(setup);
++    engine.set_preferred_media_routes(session, vec![web_endpoint(&front)], true);
++    engine.set_paused(session, false);
++    assert!(completed_within(&collector, &engine, session, 1..=4, Duration::from_secs(20)));
++    assert!(host.count_h2() > 0);
++    assert!(front.stats().requests.iter().any(|r| r.starts_with("POST ")));
++    assert_eq!(front.stats().websockets, 0);
++    let connections = host.count_h2();
++    engine.set_preferred_media_routes(session, Vec::new(), false);
++    assert!(completed_within(&collector, &engine, session, 5..=6, Duration::from_secs(12)));
++    assert_eq!(host.count_h2(), connections);
++}
++
++#[test]
++fn preferred_media_relay_falls_back_to_websocket_when_http2_refused() {
++    let key = random_key(9316);
++    let server = TestServer::start(vec![key.clone()], ServerOptions::default());
++    let front = WebFront::start(server.address);
++    let collector = Arc::new(Collector::default());
++    let engine = engine(&collector);
++    let host = MediaHost::attach(&engine, true);
++    let mut setup = setup(server.address, &key, TransportPreference::Tcp, None);
++    setup.paused = true;
++    let session = engine.create_session(setup);
++    engine.set_preferred_media_routes(session, vec![web_endpoint(&front)], true);
++    engine.set_paused(session, false);
++    assert!(completed_within(&collector, &engine, session, 1..=4, Duration::from_secs(20)));
++    assert!(host.count_h2() >= 2);
++    assert!(front.stats().websockets > 0);
++    assert_eq!(front.stats().violations, 0);
++}
+diff --git i/crates/mtproto-ffi/include/mtproto_engine.h w/crates/mtproto-ffi/include/mtproto_engine.h
+index a812881..b34c591 100644
+--- i/crates/mtproto-ffi/include/mtproto_engine.h
++++ w/crates/mtproto-ffi/include/mtproto_engine.h
+@@ -345,6 +345,7 @@ enum {
+     MTTransportTcp = 0,
+     MTTransportHttp = 1,
+     MTTransportAuto = 2,
++    MTTransportWebSocketPreferred = 3,
+ };
+ 
+ /* Which transports the session may use; HTTP goes to `http_port`, or to each address's own port
+@@ -365,6 +366,11 @@ typedef struct {
+ 
+ /* NULL: none. */
+ void mt_session_set_web_endpoint(MTEngine *engine, MTSessionHandle session, const MTWebEndpoint *endpoint);
++/* Preferred WebSocket routes, in attempt order; count 0 restores TCP.
++   prefer_http2 selects HTTP/2 POST for custom media relays, with the same WebSocket fallback.
++   A host stream whose ALPN is h2 is a logical HTTP/1.1 stream backed by HTTP/2 requests. */
++void mt_session_set_preferred_web_routes(MTEngine *engine, MTSessionHandle session,
++    const MTWebEndpoint *endpoints, size_t count, uint8_t prefer_http2);
+ /* Telegram Web's own endpoints for the session's datacenter: {pluto,venus,aurora,vesta,flora}.web.telegram.org
+    (the -1 fronts for sessions other than the main one), /apiws and /apiw1, or /apiws_test and
+    /apiw_test1 for the test servers. */
+diff --git i/crates/mtproto-ffi/src/lib.rs w/crates/mtproto-ffi/src/lib.rs
+index 62863ec..6d1cfac 100644
+--- i/crates/mtproto-ffi/src/lib.rs
++++ w/crates/mtproto-ffi/src/lib.rs
+@@ -888,6 +888,27 @@ pub unsafe extern "C" fn mt_session_set_web_endpoint(
+     engine.set_web_endpoint(SessionHandle(session), endpoint);
+ }
+ 
++/// Preferred WebSocket endpoints, in attempt order. Empty restores TCP.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn mt_session_set_preferred_web_routes(
++    pointer: *mut MTEngine, session: u64, endpoints: *const MTWebEndpoint, count: usize, prefer_http2: u8,
++) {
++    let Some(engine) = (unsafe { engine(pointer) }) else { return; };
++    if count > 65 || (count != 0 && endpoints.is_null()) { return; }
++    let endpoints = if count == 0 { &[][..] } else { unsafe { std::slice::from_raw_parts(endpoints, count) } };
++    let routes = endpoints.iter().map(|endpoint| {
++        let address = unsafe { text(endpoint.address) };
++        WebEndpoint {
++            host: unsafe { text(endpoint.host) },
++            port: endpoint.port,
++            path: unsafe { text(endpoint.path) },
++            ws_path: unsafe { text(endpoint.ws_path) },
++            address: (!address.is_empty()).then_some(address),
++        }
++    }).collect();
++    engine.set_preferred_media_routes(SessionHandle(session), routes, prefer_http2 != 0);
++}
++
+ /// Telegram Web's own endpoints for the session's datacenter (`*.web.telegram.org`, `/apiws` and
+ /// `/apiw1`, or `/apiws_test` and `/apiw_test1` for the test servers).
+ #[unsafe(no_mangle)]
+@@ -1140,6 +1161,7 @@ pub unsafe extern "C" fn mt_session_set_transport(pointer: *mut MTEngine, sessio
+         let preference = match transport {
+             1 => TransportPreference::Http,
+             2 => TransportPreference::Auto,
++            3 => TransportPreference::WebSocketPreferred,
+             _ => TransportPreference::Tcp,
+         };
+         engine.set_transport(SessionHandle(session), preference, (http_port != 0).then_some(http_port));

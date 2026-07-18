@@ -386,10 +386,18 @@ EngineSession *ConnectionsManager::getEngineSession(Datacenter *datacenter, uint
     setup.idle_disconnect_after = main ? 0 : 60;
     setup.request_timeout = 5;
 
+    const auto initiallyPaused = setup.paused;
+    const bool configureWeb = useWebSocket && proxyAddress.empty();
+    if (configureWeb) setup.paused = 1;
     uint64_t handle = EngineHost::getInstance()->createSession(instanceNum, setup);
+    setup.paused = initiallyPaused;
     if (handle == 0) {
         if (LOGS_ENABLED) DEBUG_E("account%d: engine refused a session for dc%u type 0x%x", instanceNum, datacenterId, connectionType);
         return nullptr;
+    }
+    if (configureWeb) {
+        engineConfigureWebRoutes(handle, datacenterId, media);
+        if (!initiallyPaused) mt_session_set_paused(EngineHost::getInstance()->engine(), handle, 0);
     }
     if (youngKey) {
         mt_session_set_auth_key(EngineHost::getInstance()->engine(), handle, MTBytes{authKey->bytes, authKey->length}, nullptr, 0, 0, MTString{nullptr, 0});
@@ -472,7 +480,11 @@ void ConnectionsManager::engineMakeAuthKey(Datacenter *datacenter) {
     setup.online = 1;
     setup.keep_connected = 1;
     setup.request_timeout = 5;
+    const auto initiallyPaused = setup.paused;
+    const bool configureWeb = useWebSocket && proxyAddress.empty();
+    if (configureWeb) setup.paused = 1;
     uint64_t handle = EngineHost::getInstance()->createSession(instanceNum, setup);
+    setup.paused = initiallyPaused;
     if (handle == 0) {
         return;
     }
@@ -481,6 +493,10 @@ void ConnectionsManager::engineMakeAuthKey(Datacenter *datacenter) {
     session.datacenterId = datacenterId;
     session.connectionType = ENGINE_KEY_MAKER_TYPE;
     session.keyMaker = true;
+    if (configureWeb) {
+        engineConfigureWebRoutes(handle, datacenterId, false);
+        if (!initiallyPaused) mt_session_set_paused(EngineHost::getInstance()->engine(), handle, 0);
+    }
     engineRememberAddresses(session, storage);
     engine->sessions[key] = session;
     engine->keysByHandle[handle] = key;
@@ -641,6 +657,46 @@ void ConnectionsManager::engineApplyAddresses(uint32_t datacenterId) {
     }
 }
 
+void ConnectionsManager::engineConfigureWebRoutes(uint64_t handle, uint32_t datacenterId, bool media) {
+    EngineSetupStorage storage;
+    std::vector<MTWebEndpoint> routes;
+    if (useWebSocket && proxyAddress.empty() && datacenterId >= 1 && datacenterId <= 5) {
+        const auto prefix = "kws" + std::to_string(datacenterId);
+        auto add = [&](const std::string &hostname) {
+            for (const auto &route : routes) {
+                if (hostname.size() == route.host.length
+                        && memcmp(hostname.data(), route.host.data, route.host.length) == 0) {
+                    return;
+                }
+            }
+            MTWebEndpoint route{};
+            route.host = storage.keep(hostname);
+            route.port = 443;
+            route.path = storage.keep(testBackend ? "/api_test" : "/api");
+            route.ws_path = storage.keep(testBackend ? "/apiws_test" : "/apiws");
+            routes.push_back(route);
+        };
+        if (!webSocketUserDomain.empty()) {
+            add(prefix + "." + webSocketUserDomain);
+        } else {
+            if (media) add(prefix + "-1.web.telegram.org");
+            add(prefix + ".web.telegram.org");
+            for (size_t i = 0; i < webSocketDomainPool.size(); ++i) {
+                const auto &domain = webSocketDomainPool[(i + datacenterId - 1) % webSocketDomainPool.size()];
+                add(prefix + "." + domain);
+            }
+        }
+    }
+    mt_session_set_preferred_web_routes(EngineHost::getInstance()->engine(), handle, routes.data(), routes.size(), (uint8_t) media);
+}
+
+void ConnectionsManager::engineApplyWebRoutes() {
+    for (const auto &entry : engine->sessions) {
+        const auto &session = entry.second;
+        engineConfigureWebRoutes(session.handle, session.datacenterId, session.media);
+    }
+}
+
 void ConnectionsManager::engineApplyProxy() {
     for (auto &iter : engine->sessions) {
         EngineSetupStorage storage;
@@ -650,6 +706,7 @@ void ConnectionsManager::engineApplyProxy() {
     }
     // Static addresses go first through a proxy (engineCollectAddresses); what worked without it says nothing now.
     engine->workingAddresses.clear();
+    engineApplyWebRoutes();
     engineApplyAddresses(DEFAULT_DATACENTER_ID);
     engineApplyEnvironment();
 }
