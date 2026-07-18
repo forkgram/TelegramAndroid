@@ -90,12 +90,29 @@ echo "  profile:    $profile"
 echo "  target dir: $target_dir"
 
 temporary_archive=
+engine_patch="$SCRIPT_DIR/patches/mtproto-engine/0001-prefer-websocket-relay-routes.patch"
+engine_dir="$jni_dir/mtproto-engine"
+engine_patch_applied=0
 cleanup() {
+  if [ "$engine_patch_applied" = 1 ]; then
+    git -C "$engine_dir" apply --reverse "$engine_patch"
+    engine_patch_applied=0
+  fi
   if [ -n "$temporary_archive" ] && [ -f "$temporary_archive" ]; then
     unlink "$temporary_archive"
   fi
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
+if [ "$(git -C "$engine_dir" rev-parse HEAD)" != "078496fc16bb32c0a3270b6f9832ff7442c8a572" ] ||
+   [ -n "$(git -C "$engine_dir" status --porcelain --untracked-files=no)" ]; then
+  echo "error: expected clean pinned MTProto engine for Forkgram patch" >&2
+  exit 1
+fi
+git -C "$engine_dir" apply --check "$engine_patch"
+git -C "$engine_dir" apply "$engine_patch"
+engine_patch_applied=1
 
 for abi in $ABIS; do
   rust_target=$(rust_target_of "$abi")
@@ -211,6 +228,7 @@ for source in tlottie tinyasr wallet-engine mtproto-engine twidget/twidget twidg
   name=${source#twidget/}
   sources="$sources ${name#third_party/}=$(source_commit "$source")"
 done
+sources="$sources mtproto-engine-patch=$(git hash-object "$engine_patch")"
 record="$INCLUDE_DIR/RUST_BUNDLE_COMMITS"
 mkdir -p "$INCLUDE_DIR"
 touch "$record"

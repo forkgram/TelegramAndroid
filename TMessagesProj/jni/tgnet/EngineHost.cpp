@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <ifaddrs.h>
 #include "EngineHost.h"
+#include "EngineStreamHost.h"
 #include "ConnectionsManager.h"
 #include "FileLog.h"
 
@@ -78,6 +79,7 @@ EngineHost *EngineHost::getInstance() {
 EngineHost::EngineHost() {
     // 0: the engine's own count of reactor threads (main sessions on the first, workers spread over the others).
     mtEngine = mt_engine_create(0, this, onEvent, onLog);
+    EngineStreamHost::install(mtEngine);
 }
 
 uint64_t EngineHost::createSession(int32_t instanceNum, const MTSessionSetup &setup) {

@@ -1717,6 +1717,20 @@ void ConnectionsManager::setProxySettings(std::string address, uint16_t port, st
     });
 }
 
+void ConnectionsManager::setWebSocketConfig(bool value, std::string userDomain, std::vector<std::string> pool) {
+    scheduleTask([this, value, userDomain, pool] {
+        if (useWebSocket == value && webSocketUserDomain == userDomain && webSocketDomainPool == pool) {
+            return;
+        }
+        useWebSocket = value;
+        webSocketUserDomain = userDomain;
+        webSocketDomainPool = pool;
+        if (engine != nullptr) {
+            engineApplyWebRoutes();
+        }
+    });
+}
+
 void ConnectionsManager::setLangCode(std::string langCode) {
     scheduleTask([&, langCode] {
         if (currentLangCode == langCode) {
