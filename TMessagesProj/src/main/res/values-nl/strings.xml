@@ -1321,6 +1321,7 @@
     <string name="FolderTabsStyleIconText">Pictogrammen en labels</string>
     <string name="FolderTabsStyleIcon">Pictogrammen</string>
     <string name="FolderTabsStyleInfo">Kies hoe mappen in de tabbalk verschijnen. Wijs in de instellingen van elke map een pictogram toe.</string>
+    <string name="ShareDeleteOriginals">Oorspronkelijke berichten verwijderen</string>
     <string name="ExternalVoiceTranscriptionConsent">De spraakberichten die je wilt transcriberen doorgeven aan %1$s? Die app kan de audio verzenden naar een daarin ingestelde server. Geheime chats blijven altijd op dit apparaat.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Controleer de transcriptie-app in de Fork-instellingen en selecteer deze opnieuw.</string>
 </resources>
