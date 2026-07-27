@@ -1552,6 +1552,7 @@
     <string name="FolderTabsStyleIconText">Iconos y etiquetas</string>
     <string name="FolderTabsStyleIcon">Iconos</string>
     <string name="FolderTabsStyleInfo">Elige cómo aparecen las carpetas en la barra de pestañas. Asigna un icono a cada carpeta en sus ajustes.</string>
+    <string name="ShareDeleteOriginals">Eliminar los mensajes originales</string>
     <string name="ExternalVoiceTranscriptionConsent">¿Enviar los mensajes de voz que elijas transcribir a %1$s? Esa aplicación puede enviar el audio a un servidor configurado en ella. Los chats secretos siempre se quedan en este dispositivo.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Comprueba la aplicación de transcripción en los ajustes de Fork y vuelve a seleccionarla.</string>
 </resources>

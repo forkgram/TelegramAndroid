@@ -1612,6 +1612,7 @@
     <string name="FolderTabsStyleIconText">Symbole und Beschriftungen</string>
     <string name="FolderTabsStyleIcon">Symbole</string>
     <string name="FolderTabsStyleInfo">Lege fest, wie Ordner in der Tab-Leiste erscheinen. Ein Symbol kannst du in den Einstellungen jedes Ordners festlegen.</string>
+    <string name="ShareDeleteOriginals">Originalnachrichten löschen</string>
     <string name="ExternalVoiceTranscriptionConsent">Sprachnachrichten, die du transkribieren möchtest, an %1$s weitergeben? Diese App kann die Audiodaten an einen dort konfigurierten Server senden. Geheime Chats bleiben immer auf diesem Gerät.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Überprüfe die Transkriptions-App in den Fork-Einstellungen und wähle sie erneut aus.</string>
 </resources>
