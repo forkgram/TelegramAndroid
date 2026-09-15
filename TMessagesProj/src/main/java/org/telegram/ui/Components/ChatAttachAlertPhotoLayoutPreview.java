@@ -338,7 +338,7 @@ public class ChatAttachAlertPhotoLayoutPreview extends ChatAttachAlert.AttachAle
     }
 
     private static HashMap<MediaController.PhotoEntry, Boolean> photoRotate = new HashMap<>();
-    private class GroupCalculator {
+    public static class GroupCalculator {
 
         public ArrayList<MessageObject.GroupedMessagePosition> posArray = new ArrayList<>();
         public HashMap<MediaController.PhotoEntry, MessageObject.GroupedMessagePosition> positions = new HashMap<>();
@@ -371,14 +371,31 @@ public class ChatAttachAlertPhotoLayoutPreview extends ChatAttachAlert.AttachAle
             return (float) maxSizeWidth / sum;
         }
 
-        int width, maxX, maxY;
-        float height;
+        public int width, maxX, maxY;
+        public float height;
 
         ArrayList<MediaController.PhotoEntry> photos;
 
-        public GroupCalculator(ArrayList<MediaController.PhotoEntry> photos) {
+        private final int backgroundPaddingLeft;
+        private final ChatAttachAlertPhotoLayoutPreview preview;
+
+        public GroupCalculator(ArrayList<MediaController.PhotoEntry> photos, int backgroundPaddingLeft) {
+            this(photos, backgroundPaddingLeft, null);
+        }
+
+        private GroupCalculator(ArrayList<MediaController.PhotoEntry> photos, int backgroundPaddingLeft, ChatAttachAlertPhotoLayoutPreview preview) {
             this.photos = photos;
+            this.backgroundPaddingLeft = backgroundPaddingLeft;
+            this.preview = preview;
             calculate();
+        }
+
+        private int getColumnWidth() {
+            return preview != null ? preview.getColumnWidth() : Math.max(1, AndroidUtilities.displaySize.x - backgroundPaddingLeft * 2);
+        }
+
+        private float getGroupHeightUnit() {
+            return preview != null ? preview.getGroupHeightUnit() : Math.max(1, Math.max(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y)) * 0.5f;
         }
 
         public void calculate(ArrayList<MediaController.PhotoEntry> photos) {
@@ -1097,7 +1114,7 @@ public class ChatAttachAlertPhotoLayoutPreview extends ChatAttachAlert.AttachAle
                 photos.add((MediaController.PhotoEntry) photosMap.get(imageId));
                 if (i % 10 == 9 || i == photosOrderLast) {
                     PreviewGroupCell groupCell = new PreviewGroupCell();
-                    groupCell.setGroup(new GroupCalculator(photos), false);
+                    groupCell.setGroup(new GroupCalculator(photos, parentAlert.getBackgroundPaddingLeft(), ChatAttachAlertPhotoLayoutPreview.this), false);
                     groupCells.add(groupCell);
                     photos = new ArrayList<>();
                 }
@@ -1992,7 +2009,7 @@ public class ChatAttachAlertPhotoLayoutPreview extends ChatAttachAlert.AttachAle
                         nextGroupCell = new PreviewGroupCell();
                         ArrayList<MediaController.PhotoEntry> newPhotos = new ArrayList<>();
                         newPhotos.add(jumpPhoto);
-                        nextGroupCell.setGroup(new GroupCalculator(newPhotos), true);
+                        nextGroupCell.setGroup(new GroupCalculator(newPhotos, parentAlert.getBackgroundPaddingLeft(), ChatAttachAlertPhotoLayoutPreview.this), true);
                         invalidate();
                     } else {
                         pushToGroup(nextGroupCell, jumpPhoto, 0);
