@@ -1493,6 +1493,7 @@
     <string name="FolderTabsStyleIcon">الأيقونات</string>
     <string name="FolderTabsStyleInfo">اختر كيفية ظهور المجلدات في شريط علامات التبويب. عيّن أيقونة لكل مجلد من إعداداته.</string>
     <string name="ShareDeleteOriginals">حذف الرسائل الأصلية</string>
+    <string name="SendAsSinglePhoto">إرسال كصورة واحدة</string>
     <string name="ExternalVoiceTranscriptionConsent">تمرير الرسائل الصوتية التي تختار تفريغها نصيًا إلى %1$s؟ قد يرسل هذا التطبيق الصوت إلى خادم تم إعداده فيه. تبقى المحادثات السرية دائمًا على هذا الجهاز.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">تحقّق من تطبيق تفريغ الصوت إلى نص في إعدادات Fork واختره من جديد.</string>
 </resources>

@@ -525,6 +525,7 @@
     <string name="FolderTabsStyleIcon">Значки</string>
     <string name="FolderTabsStyleInfo">Выберите, как папки отображаются на панели вкладок. Значок можно задать в настройках каждой папки.</string>
     <string name="ShareDeleteOriginals">Удалить исходные сообщения</string>
+    <string name="SendAsSinglePhoto">Отправить одним фото</string>
     <string name="ExternalVoiceTranscriptionConsent">Передать голосовые сообщения, которые вы выбрали для расшифровки, приложению %1$s? Оно может отправить аудио на сервер, настроенный в нём. Секретные чаты всегда остаются на этом устройстве.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Проверьте приложение для расшифровки в настройках Fork и выберите его снова.</string>
 </resources>
