@@ -526,6 +526,7 @@
     <string name="FolderTabsStyleIcon">Значки</string>
     <string name="FolderTabsStyleInfo">Виберіть, як папки відображаються на панелі вкладок. Значок можна задати в налаштуваннях кожної папки.</string>
     <string name="ShareDeleteOriginals">Видалити початкові повідомлення</string>
+    <string name="SendAsSinglePhoto">Надіслати одним фото</string>
     <string name="ExternalVoiceTranscriptionConsent">Передати голосові повідомлення, які ви вибрали для розшифрування, до %1$s? Цей застосунок може надсилати аудіо на налаштований у ньому сервер. Секретні чати завжди залишаються на цьому пристрої.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Перевірте застосунок для розшифрування в налаштуваннях Fork і виберіть його ще раз.</string>
 </resources>
