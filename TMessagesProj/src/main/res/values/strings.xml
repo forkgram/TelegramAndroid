@@ -2281,6 +2281,9 @@
     <string name="ExternalVoiceTranscriptionConsent">Pass voice messages you choose to transcribe to %1$s? That app may send the audio to a server configured there. Secret chats always stay on this device.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Check the transcription app in Fork Settings and select it again.</string>
     <string name="OfflineTranscriptionNoModel">No model downloaded yet. Open %1$s to download a language model.</string>
+    <string name="VideoSubtitles">Subtitles</string>
+    <string name="VideoSubtitlesGenerating">Generating subtitles…</string>
+    <string name="VideoSubtitlesUnavailable">Download the video to generate subtitles</string>
     <string name="CloudflareCredentialsNotSet">Cloudflare credentials are not configured.</string>
     <string name="CloudflareAccountID">Account ID</string>
     <string name="CloudflareAPIToken">API Token</string>
