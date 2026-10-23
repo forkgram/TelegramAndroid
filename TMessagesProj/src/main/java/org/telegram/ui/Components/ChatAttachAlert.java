@@ -1506,6 +1506,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
     private boolean menuShowed;
     public SizeNotifierFrameLayout sizeNotifierFrameLayout;
     private boolean openTransitionFinished;
+    private boolean openCameraOnOpenEnd;
 
     private Object viewChangeAnimator;
 
@@ -7998,6 +7999,12 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         }
         AndroidUtilities.makeAccessibilityAnnouncement(getString("AccDescrAttachButton", R.string.AccDescrAttachButton));
         openTransitionFinished = true;
+        if (openCameraOnOpenEnd) {
+            openCameraOnOpenEnd = false;
+            if (photoLayout != null) {
+                photoLayout.openCameraWithPermissionCheck();
+            }
+        }
         if (!videosEnabled && !photosEnabled) {
             checkCanRemoveRestrictionsByBoosts();
         }
@@ -8210,6 +8217,17 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
 
     public ChatAttachAlertPhotoLayout getPhotoLayout() {
         return photoLayout;
+    }
+
+    public void openCameraWhenOpened() {
+        if (photoLayout == null) {
+            return;
+        }
+        if (openTransitionFinished && isShowing()) {
+            photoLayout.openCameraWithPermissionCheck();
+        } else {
+            openCameraOnOpenEnd = true;
+        }
     }
 
     public ChatAttachAlertLocationLayout getLocationLayout() {
@@ -8723,6 +8741,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
 
     @Override
     public void dismissInternal() {
+        openCameraOnOpenEnd = false;
         if (delegate != null && !removeFromRootNow) {
             final Runnable remove = new Runnable() {
                 @Override
