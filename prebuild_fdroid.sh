@@ -23,6 +23,17 @@ vars=../gradle.properties
 sed -i -e '/JavaVersion/s/17/21/' {../TMessagesProj,.}/build.gradle
 sed -i -e '/com\.google\.android\.play/d' -e '/play-services/d' ../TMessagesProj/build.gradle
 sed -i -e '/gms/d' ../TMessagesProj/src/main/java/org/telegram/messenger/CaptchaController.java
+# Media3 1.11 moved its included build to Kotlin DSL and version-catalog aliases.
+media=../TMessagesProj_Modules/media/libraries
+if [ -f "$media/cast/build.gradle.kts" ]; then
+    sed -i -e '/api(libs\.gms\.play\.services\.cast\.framework)/d' "$media/cast/build.gradle.kts"
+    sed -i -e '/runtimeOnly(libs\.play\.services\.cronet)/d' "$media/datasource_cronet/build.gradle.kts"
+    sed -i -e '/api("com\.google\.ads\.interactivemedia\.v3:/,/^  }$/d' "$media/exoplayer_ima/build.gradle.kts"
+else
+    sed -i -e '/play-services-cast-framework/d' "$media/cast/build.gradle"
+    sed -i -e '/play-services-cronet/d' "$media/datasource_cronet/build.gradle"
+    sed -i -e '/ads.interactivemedia.v3/,+2d' "$media/exoplayer_ima/build.gradle"
+fi
 
 # Build flags the recipe passes in.
 echo "DUMMY_CONST=0" >> $vars
@@ -32,16 +43,13 @@ echo "APP_HASH=$3" >> $vars
 echo "F_DROID=1" >> $vars
 echo "org.gradle.workers.max=1" >> $vars
 
-# tlottie's build script wants `stable` by name; the recipe pins its own toolchain.
-# prepare.py does `git checkout -- prebuild` right before building, so patch prepare.py.
-rust_toolchain=$(rustup show active-toolchain 2>/dev/null | awk 'NR == 1 { print $1 }')
-if ! rustup run "$rust_toolchain" rustc --version >/dev/null 2>&1; then
-    rustup default stable
-    rust_toolchain=$(rustup show active-toolchain | awk 'NR == 1 { print $1 }')
-    rustup run "$rust_toolchain" rustc --version >/dev/null
-fi
+# The native Rust bundle selects its toolchain in rust-toolchain.toml.
+# Fetch its dependencies during prebuild, before the offline build phase.
+bundle=../TMessagesProj/jni/rust-bundle
+rust_toolchain=$(sed -n 's/^channel = "\([0-9.]*\)"$/\1/p' "$bundle/rust-toolchain.toml")
+[ -n "$rust_toolchain" ] || { echo "Missing pinned Rust bundle toolchain" >&2; exit 1; }
+rustup toolchain install "$rust_toolchain" --profile minimal
 rustup target add --toolchain "$rust_toolchain" \
     aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-prep=../TMessagesProj/jni/prepare.py
-grep -q '\./prebuild/build_all\.sh' $prep || { echo "$prep: prebuild entry point moved" >&2; exit 1; }
-sed -i -e "s|\./prebuild/build_all\.sh|TLOTTIE_RUST_TOOLCHAIN=$rust_toolchain &|" $prep
+(cd "$bundle" && cargo "+$rust_toolchain" fetch --locked \
+    --target aarch64-linux-android --target armv7-linux-androideabi)
