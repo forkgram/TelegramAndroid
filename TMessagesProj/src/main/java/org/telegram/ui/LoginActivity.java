@@ -123,9 +123,6 @@ import org.telegram.messenger.CallReceiver;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLog;
-import com.google.android.gms.tasks.CancellationTokenSource;
-import com.google.firebase.pnv.VerificationSupportResult;
-import org.telegram.messenger.FirebasePhoneNumberVerificationHelper;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.LocaleController;
@@ -172,7 +169,6 @@ import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.ImageUpdater;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.TableView;
 import org.telegram.ui.Components.LinkPath;
 import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.LoadingDrawable;
@@ -220,8 +216,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
 
 @SuppressLint("HardwareIds")
@@ -1070,7 +1064,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
         waitingShowPermissions = false;
         if (currentViewNum == VIEW_PHONE_INPUT && views[currentViewNum] instanceof PhoneView) {
-            ((PhoneView) views[currentViewNum]).requestFpnv();
+            ((PhoneView) views[currentViewNum]).requestPasskey(false);
         }
     }
 
@@ -3599,9 +3593,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         }
                     }
                 }
-                if (activityMode == MODE_LOGIN) {
-                    requestFpnv();
-                }
             }, SHOW_DELAY);
         }
 
@@ -3612,211 +3603,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 cancelRequestingPasskey.run();
                 cancelRequestingPasskey = null;
             }
-            fpnvDestroyed = true;
-            if (waitingConfigForFpnv) {
-                waitingConfigForFpnv = false;
-                NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.configLoaded);
-            }
-            if (fpnvCancellationTokenSource != null) {
-                fpnvCancellationTokenSource.cancel();
-                fpnvCancellationTokenSource = null;
-            }
-            if (fpnvProgressDialog != null) {
-                fpnvProgressDialog.dismiss();
-                fpnvProgressDialog = null;
-            }
-            if (fpnvConsentDialog != null) {
-                fpnvConsentDialog.dismiss();
-                fpnvConsentDialog = null;
-            }
         }
 
-        private boolean requestedFpnv;
-        private boolean waitingConfigForFpnv;
-        private boolean fpnvDestroyed;
-        private CancellationTokenSource fpnvCancellationTokenSource;
-        private AlertDialog fpnvProgressDialog;
-        private AlertDialog fpnvConsentDialog;
 
-        // Automatic sign-in on the phone page: Firebase PNV when the server allows it,
-        // the SIM supports it and the user agrees; otherwise (or when it fails) a passkey.
-        private void requestFpnv() {
-            if (activityMode != MODE_LOGIN || requestedFpnv || fpnvDestroyed) {
-                return;
-            }
-            if (waitingShowPermissions) {
-                return;
-            }
-            final MessagesController messagesController = MessagesController.getInstance(currentAccount);
-            if (!messagesController.remoteConfigLoaded) {
-                if (!waitingConfigForFpnv) {
-                    waitingConfigForFpnv = true;
-                    NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.configLoaded);
-                    ConnectionsManager.getInstance(currentAccount).updateDcSettings();
-                }
-                return;
-            }
-
-            requestedFpnv = true;
-            if (!BuildVars.SUPPORTS_FPNV || !messagesController.fpnvAllowed) {
-                requestPasskey(false);
-                return;
-            }
-            FirebasePhoneNumberVerificationHelper.getVerificationSupportInfo(results -> {
-                if (!canStartAutoLogin()) {
-                    return;
-                }
-                FirebasePhoneNumberVerificationHelper.SimInfo sim = null;
-                if (results != null) {
-                    for (int i = 0; i < results.size(); i++) {
-                        final FirebasePhoneNumberVerificationHelper.SimInfo info = FirebasePhoneNumberVerificationHelper.getSimInfo(getContext(), results.get(i));
-                        if (!isPhoneAlreadyLoggedIn(info.phoneNumber)) {
-                            sim = info;
-                            break;
-                        }
-                    }
-                }
-                if (sim != null) {
-                    showFpnvConsent(sim);
-                } else {
-                    requestPasskey(false);
-                }
-            });
-        }
-
-        // The system sheet opens only after the user agrees here; declining falls back to a passkey.
-        private void showFpnvConsent(FirebasePhoneNumberVerificationHelper.SimInfo sim) {
-            final Context context = getContext();
-
-            final TableView tableView = new TableView(context, resourceProvider);
-            if (sim.carrierName != null) {
-                tableView.addRow(getString(R.string.FpnvConsentCarrier), sim.carrierName);
-            }
-            if (sim.slot >= 0) {
-                tableView.addRow(getString(R.string.FpnvConsentSimSlot), formatString(R.string.FpnvConsentSimSlotValue, sim.slot + 1));
-            }
-            if (sim.phoneNumber != null) {
-                tableView.addRow(getString(R.string.FpnvConsentPhoneNumber), sim.phoneNumber.startsWith("+") ? PhoneFormat.getInstance().format(sim.phoneNumber) : sim.phoneNumber);
-            }
-            final FrameLayout tableContainer = new FrameLayout(context);
-            tableContainer.addView(tableView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL, 24, 4, 24, 4));
-
-            final boolean[] confirmed = new boolean[1];
-            final AlertDialog.Builder builder = new AlertDialog.Builder(context, resourceProvider);
-            builder.setTitle(getString(R.string.FpnvConsentTitle));
-            builder.setMessage(getString(R.string.FpnvConsentText));
-            builder.setView(tableContainer);
-            builder.setPositiveButton(getString(R.string.FpnvConsentContinue), (d, which) -> {
-                confirmed[0] = true;
-                if (canStartAutoLogin()) {
-                    requestLoginViaFirebasePhoneNumberVerification();
-                }
-            });
-            builder.setNegativeButton(getString(R.string.Cancel), null);
-            final AlertDialog dialog = builder.create();
-            dialog.setOnDismissListener(d -> {
-                if (fpnvConsentDialog == dialog) {
-                    fpnvConsentDialog = null;
-                }
-                if (!confirmed[0] && canStartAutoLogin()) {
-                    requestPasskey(false);
-                }
-            });
-            fpnvConsentDialog = dialog;
-            dialog.show();
-        }
-
-        private boolean isPhoneAlreadyLoggedIn(String simPhone) {
-            if (simPhone == null || !simPhone.trim().startsWith("+")) {
-                return false;
-            }
-            final String phone = PhoneFormat.stripExceptNumbers(simPhone);
-            if (TextUtils.isEmpty(phone)) {
-                return false;
-            }
-            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                final UserConfig userConfig = UserConfig.getInstance(a);
-                if (!userConfig.isClientActivated() || ConnectionsManager.getInstance(a).isTestBackend() != testBackend) {
-                    continue;
-                }
-                final TLGen_User user = userConfig.getCurrentUser();
-                if (user != null && phone.equals(PhoneFormat.stripExceptNumbers(user.phone))) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private boolean canStartAutoLogin() {
-            final Activity activity = getParentActivity();
-            return !fpnvDestroyed && !nextPressed && currentViewNum == VIEW_PHONE_INPUT && activity != null && !activity.isFinishing();
-        }
-
-        private void requestLoginViaFirebasePhoneNumberVerification() {
-            final Executor executor = AndroidUtilities::runOnUIThread;
-            final CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
-            fpnvCancellationTokenSource = cancellationTokenSource;
-
-            FirebasePhoneNumberVerificationHelper.loginViaFirebasePhoneNumberVerification(
-                getContext(), currentAccount, cancellationTokenSource.getToken(), () -> {
-                    if (!canStartAutoLogin()) {
-                        return;
-                    }
-                    final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
-                    progressDialog.setOnCancelListener(d -> cancellationTokenSource.cancel());
-                    progressDialog.show();
-                    fpnvProgressDialog = progressDialog;
-                })
-                    .addOnCompleteListener(executor, r -> {
-                        if (fpnvProgressDialog != null) {
-                            fpnvProgressDialog.dismiss();
-                            fpnvProgressDialog = null;
-                        }
-                        if (fpnvCancellationTokenSource == cancellationTokenSource) {
-                            fpnvCancellationTokenSource = null;
-                        }
-                    })
-                    .addOnSuccessListener(executor, authAuthorization -> {
-                        if (fpnvDestroyed) {
-                            return;
-                        }
-                        if (authAuthorization instanceof TLGen_auth_Authorization_authorizationSignUpRequired) {
-                            final TLGen_auth_Authorization_authorizationSignUpRequired authorization =
-                                (TLGen_auth_Authorization_authorizationSignUpRequired) authAuthorization;
-                            simCheckRequired = authorization.sim_check_required;
-                            if (authorization.terms_of_service != null) {
-                                currentTermsOfService = authorization.terms_of_service;
-                            }
-                            Bundle params = new Bundle();
-                            params.putBoolean("fromFirebasePhoneNumberVerification", true);
-                            setPage(VIEW_REGISTER, true, params, false);
-                        } else if (authAuthorization instanceof TLGen_auth_Authorization_authorization) {
-                            onAuthSuccess((TLGen_auth_Authorization_authorization) authAuthorization);
-                        } else {
-                            requestPasskey(false);
-                        }
-                    })
-                    .addOnFailureListener(executor, exception -> {
-                        if (fpnvDestroyed) {
-                            return;
-                        }
-                        if (exception instanceof ConnectionsManager.RequestException) {
-                            final String err = exception.getMessage();
-                            if (err != null && err.contains("SESSION_PASSWORD_NEEDED")) {
-                                requestPassword();
-                                return;
-                            }
-                            if (err != null && BuildVars.DEBUG_VERSION) {
-                                BulletinFactory.of(slideViewsContainer, null).showForError(err);
-                            }
-                        } else if (!(exception instanceof CancellationException)) {
-                            FileLog.e(exception);
-                        }
-                        if (canStartAutoLogin()) {
-                            requestPasskey(false);
-                        }
-                    });
-        }
 
         private boolean requestedPasskey = false;
         private boolean requestingPasskey = false;
@@ -3924,14 +3713,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         public void didReceivedNotification(int id, int account, Object... args) {
             if (id == NotificationCenter.emojiLoaded) {
                 countryButton.getCurrentView().invalidate();
-            } else if (id == NotificationCenter.configLoaded && account == currentAccount) {
-                if (waitingConfigForFpnv) {
-                    waitingConfigForFpnv = false;
-                    NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.configLoaded);
-                    if (canStartAutoLogin()) {
-                        requestFpnv();
-                    }
-                }
             }
         }
     }
@@ -8293,7 +8074,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         private FrameLayout editTextContainer;
         private String requestPhone;
         private String phoneHash;
-        private boolean fromFirebasePhoneNumberVerification;
         private boolean autoCodeEntry;
         private Bundle currentParams;
         private boolean nextPressed = false;
@@ -8800,7 +8580,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             lastNameField.setText("");
             requestPhone = params.getString("phoneFormated");
             phoneHash = params.getString("phoneHash");
-            fromFirebasePhoneNumberVerification = params.getBoolean("fromFirebasePhoneNumberVerification");
             autoCodeEntry = params.getBoolean("autoCodeEntry");
             currentParams = params;
         }
@@ -8819,24 +8598,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return;
             }
             nextPressed = true;
-
-            final TLMethod<TLGen_auth_Authorization> request;
-            if (fromFirebasePhoneNumberVerification) {
-                TLMethod_auth_firebasePnvSignUp req = new TLMethod_auth_firebasePnvSignUp();
-                req.first_name = firstNameField.getText().toString();
-                req.last_name = lastNameField.getText().toString();
-                request = req;
-            } else {
-                TLMethod_auth_signUp req = new TLMethod_auth_signUp();
-                req.auto_code_entry = autoCodeEntry;
-                req.phone_code_hash = phoneHash;
-                req.phone_number = requestPhone;
-                req.first_name = firstNameField.getText().toString();
-                req.last_name = lastNameField.getText().toString();
-                request = req;
-            }
+            TLMethod_auth_signUp req = new TLMethod_auth_signUp();
+            req.auto_code_entry = autoCodeEntry;
+            req.phone_code_hash = phoneHash;
+            req.phone_number = requestPhone;
+            req.first_name = firstNameField.getText().toString();
+            req.last_name = lastNameField.getText().toString();
             needShowProgress(0);
-            ConnectionsManager.getInstance(currentAccount).sendRequestTyped(request, AndroidUtilities::runOnUIThread, (response, error) -> {
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 nextPressed = false;
                 if (response instanceof TLGen_auth_Authorization_authorization) {
                     hidePrivacyView();
@@ -8868,7 +8637,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), error.text);
                     }
                 }
-            }, ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagFailOnServerErrors);
+            }), ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagFailOnServerErrors);
         }
 
         @Override
