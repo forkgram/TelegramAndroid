@@ -71,6 +71,7 @@ android {
     }
 
     def fdroid = Utils['isFdroid']()
+    def unsignedCiRelease = providers.gradleProperty('unsignedCiRelease').orNull == 'true'
     def appSuffix = fdroid ? "" : ".beta"
     def flavorsConfig = fdroid ? "release" : "debug"
     if (fdroid) {
@@ -79,21 +80,7 @@ android {
 
 
     signingConfigs {
-        if (fdroid) {
-            debug {
-                storeFile file("")
-                storePassword ""
-                keyAlias ""
-                keyPassword ""
-            }
-
-            release {
-                storeFile file("")
-                storePassword ""
-                keyAlias ""
-                keyPassword ""
-            }
-        } else {
+        if (!fdroid) {
             def releaseKeystore = readBuildProp('RELEASE_KEYSTORE_FILE', null)
             def useRealKeystore = releaseKeystore != null
             def keystorePath = useRealKeystore ? releaseKeystore.toString() : "${rootProject.projectDir}/TMessagesProj/config/test.keystore"
@@ -122,7 +109,7 @@ android {
         debug {
             debuggable false
             jniDebuggable true
-            signingConfig signingConfigs.debug
+            if (!fdroid) signingConfig signingConfigs.debug
             applicationIdSuffix appSuffix
             minifyEnabled true
             shrinkResources false
@@ -133,7 +120,7 @@ android {
         HA {
             debuggable false
             jniDebuggable false
-            signingConfig signingConfigs.debug
+            if (!fdroid) signingConfig signingConfigs.debug
             applicationIdSuffix appSuffix
             minifyEnabled true
             multiDexEnabled true
@@ -143,7 +130,7 @@ android {
         standalone {
             debuggable false
             jniDebuggable false
-            signingConfig signingConfigs.release
+            if (!fdroid) signingConfig signingConfigs.release
             applicationIdSuffix ".web"
             minifyEnabled true
             shrinkResources true
@@ -154,7 +141,7 @@ android {
         release {
             debuggable false
             jniDebuggable false
-            signingConfig signingConfigs.release
+            signingConfig = (fdroid || unsignedCiRelease) ? null : signingConfigs.release
             applicationIdSuffix appSuffix
             minifyEnabled true
             shrinkResources true
