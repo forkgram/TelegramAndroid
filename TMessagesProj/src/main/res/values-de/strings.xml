@@ -1705,6 +1705,9 @@
     <string name="QuickAttachNewestFirst">Neueste Fotos links</string>
     <string name="QuickAttachNewestFirstInfo">Wenn aus, werden die letzten Fotos von alt zu neu von links nach rechts angeordnet.</string>
     <string name="PhotoSent">Foto gesendet</string>
+    <string name="DisableMessageWidgets">HTML-Widgets deaktivieren</string>
+    <string name="DisableMessageWidgetsInfo">Eingebettete HTML-Widgets in Nachrichten werden nicht ausgeführt. Ihre Beschriftungen bleiben sichtbar.</string>
+    <string name="DisabledMessageWidget">Nicht unterstütztes HTML-Widget</string>
     <string name="ExternalVoiceTranscriptionConsent">Sprachnachrichten, die du transkribieren möchtest, an %1$s weitergeben? Diese App kann die Audiodaten an einen dort konfigurierten Server senden. Geheime Chats bleiben immer auf diesem Gerät.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Überprüfe die Transkriptions-App in den Fork-Einstellungen und wähle sie erneut aus.</string>
 </resources>
