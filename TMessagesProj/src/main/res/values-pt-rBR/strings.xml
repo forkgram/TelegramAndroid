@@ -1596,6 +1596,8 @@
     <string name="DisabledMessageWidget">Widget HTML incompatível</string>
     <string name="ShowNewMessageButton">Mostrar botão Nova mensagem</string>
     <string name="ShowNewMessageButtonInfo">Mostra o botão de escrever na lista principal de conversas.</string>
+    <string name="HideGreetingStickers">Ocultar figurinhas de saudação</string>
+    <string name="HideGreetingStickersInfo">Oculta a sugestão de figurinha em uma conversa privada vazia.</string>
     <string name="ExternalVoiceTranscriptionConsent">Encaminhar as mensagens de voz que você escolher transcrever para %1$s? Esse aplicativo pode enviar o áudio para um servidor configurado nele. As conversas secretas sempre ficam neste dispositivo.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Verifique o aplicativo de transcrição nas configurações do Fork e selecione-o novamente.</string>
 </resources>
