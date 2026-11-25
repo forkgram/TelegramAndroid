@@ -1870,6 +1870,8 @@
     <string name="DisableMessageWidgets">Disattiva i widget HTML</string>
     <string name="DisableMessageWidgetsInfo">Impedisce l’esecuzione dei widget HTML incorporati nei messaggi. Le didascalie restano visibili.</string>
     <string name="DisabledMessageWidget">Widget HTML non supportato</string>
+    <string name="ShowNewMessageButton">Mostra il pulsante Nuovo messaggio</string>
+    <string name="ShowNewMessageButtonInfo">Mostra il pulsante per scrivere un messaggio nella lista principale delle chat.</string>
     <string name="ExternalVoiceTranscriptionConsent">Passare a %1$s i messaggi vocali che scegli di trascrivere? L’app potrebbe inviare l’audio a un server configurato al suo interno. Le chat segrete restano sempre su questo dispositivo.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Verifica l’app di trascrizione nelle impostazioni di Fork e selezionala di nuovo.</string>
 </resources>
