@@ -185,11 +185,22 @@ final class WidgetRemoteEngine extends WidgetEngine {
      */
     void prewarm(Context context) {
         synchronized (lock) {
+            if (org.telegram.messenger.forkgram.MessageWidgets.disabled()) return;
             if (this.context == null) this.context = context.getApplicationContext();
             kept = true;
             foreground = true;
             main.removeCallbacks(trim);
             topUp();
+        }
+    }
+
+    void releasePrewarm() {
+        synchronized (lock) {
+            kept = false;
+            main.removeCallbacks(refill);
+            for (EngineProcess process : new ArrayList<>(processes)) {
+                if (process.live == 0 && process.creating == 0) close(process);
+            }
         }
     }
 
@@ -665,6 +676,7 @@ final class WidgetRemoteEngine extends WidgetEngine {
         ArrayList<Client> evicted = new ArrayList<>();
         try {
             synchronized (lock) {
+                if (org.telegram.messenger.forkgram.MessageWidgets.disabled()) throw new IllegalStateException("Message widgets are disabled");
                 if (this.context == null) this.context = context.getApplicationContext();
                 // A process that goes while it is waited for (the app zygote's first, where there is none) is tried once more.
                 for (int attempt = 0; attempt < 2 && engine == null; attempt++) {
@@ -709,6 +721,7 @@ final class WidgetRemoteEngine extends WidgetEngine {
         main.postDelayed(stuck, CREATE_TIMEOUT_MS);
         long nativeId;
         try {
+            if (org.telegram.messenger.forkgram.MessageWidgets.disabled()) throw new IllegalStateException("Message widgets are disabled");
             if (BuildVars.DEBUG_PRIVATE_VERSION) engine.debug(conformance, attackScan, limits);
             nativeId = engine.create(utf8(html), utf8(theme), width, density, cpuMultiplier, utf8(locale),
                     utf8(storage), utf8(sdk), utf8(stoppedLabel), visible, client);

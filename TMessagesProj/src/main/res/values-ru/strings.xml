@@ -597,6 +597,9 @@
     <string name="QuickAttachNewestFirst">Новые фото слева</string>
     <string name="QuickAttachNewestFirstInfo">Если выключено, последние фото идут от старых к новым слева направо.</string>
     <string name="PhotoSent">Фото отправлено</string>
+    <string name="DisableMessageWidgets">Отключить HTML-виджеты</string>
+    <string name="DisableMessageWidgetsInfo">Запретить запуск HTML-виджетов в сообщениях. Подписи останутся видны.</string>
+    <string name="DisabledMessageWidget">HTML-виджет не поддерживается</string>
     <string name="ExternalVoiceTranscriptionConsent">Передать голосовые сообщения, которые вы выбрали для расшифровки, приложению %1$s? Оно может отправить аудио на сервер, настроенный в нём. Секретные чаты всегда остаются на этом устройстве.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Проверьте приложение для расшифровки в настройках Fork и выберите его снова.</string>
 </resources>
