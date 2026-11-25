@@ -1708,6 +1708,8 @@
     <string name="DisableMessageWidgets">HTML-Widgets deaktivieren</string>
     <string name="DisableMessageWidgetsInfo">Eingebettete HTML-Widgets in Nachrichten werden nicht ausgeführt. Ihre Beschriftungen bleiben sichtbar.</string>
     <string name="DisabledMessageWidget">Nicht unterstütztes HTML-Widget</string>
+    <string name="ShowNewMessageButton">Schaltfläche „Neue Nachricht“ anzeigen</string>
+    <string name="ShowNewMessageButtonInfo">Zeigt die Schaltfläche zum Schreiben in der Haupt-Chatliste an.</string>
     <string name="ExternalVoiceTranscriptionConsent">Sprachnachrichten, die du transkribieren möchtest, an %1$s weitergeben? Diese App kann die Audiodaten an einen dort konfigurierten Server senden. Geheime Chats bleiben immer auf diesem Gerät.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Überprüfe die Transkriptions-App in den Fork-Einstellungen und wähle sie erneut aus.</string>
 </resources>

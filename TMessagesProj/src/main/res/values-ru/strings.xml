@@ -600,6 +600,8 @@
     <string name="DisableMessageWidgets">Отключить HTML-виджеты</string>
     <string name="DisableMessageWidgetsInfo">Запретить запуск HTML-виджетов в сообщениях. Подписи останутся видны.</string>
     <string name="DisabledMessageWidget">HTML-виджет не поддерживается</string>
+    <string name="ShowNewMessageButton">Показывать кнопку «Новое сообщение»</string>
+    <string name="ShowNewMessageButtonInfo">Показывает кнопку создания сообщения в основном списке чатов.</string>
     <string name="ExternalVoiceTranscriptionConsent">Передать голосовые сообщения, которые вы выбрали для расшифровки, приложению %1$s? Оно может отправить аудио на сервер, настроенный в нём. Секретные чаты всегда остаются на этом устройстве.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Проверьте приложение для расшифровки в настройках Fork и выберите его снова.</string>
 </resources>

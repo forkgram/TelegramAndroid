@@ -339,6 +339,8 @@
     <string name="DisableMessageWidgets">غیرفعال کردن ابزارک‌های HTML</string>
     <string name="DisableMessageWidgetsInfo">از اجرای ابزارک‌های HTML درون پیام‌ها جلوگیری می‌کند. توضیحات آن‌ها همچنان نمایش داده می‌شود.</string>
     <string name="DisabledMessageWidget">ابزارک HTML پشتیبانی نمی‌شود</string>
+    <string name="ShowNewMessageButton">نمایش دکمه پیام جدید</string>
+    <string name="ShowNewMessageButtonInfo">دکمهٔ نوشتن پیام را در فهرست اصلی گفتگوها نشان می‌دهد.</string>
     <string name="ExternalVoiceTranscriptionConsent">پیام‌های صوتی‌ای را که برای تبدیل به متن انتخاب می‌کنید به %1$s بسپاریم؟ ممکن است آن برنامه صدا را به سروری که در آن تنظیم شده است ارسال کند. گفت‌وگوهای محرمانه همیشه در همین دستگاه باقی می‌مانند.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">برنامهٔ تبدیل گفتار به متن را در تنظیمات Fork بررسی کنید و دوباره آن را انتخاب کنید.</string>
 </resources>

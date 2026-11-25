@@ -1576,6 +1576,8 @@
     <string name="DisableMessageWidgets">تعطيل أدوات HTML المصغّرة</string>
     <string name="DisableMessageWidgetsInfo">يمنع تشغيل أدوات HTML المصغّرة المضمّنة في الرسائل. تظل تسمياتها التوضيحية مرئية.</string>
     <string name="DisabledMessageWidget">أداة HTML مصغّرة غير مدعومة</string>
+    <string name="ShowNewMessageButton">إظهار زر رسالة جديدة</string>
+    <string name="ShowNewMessageButtonInfo">إظهار زر كتابة رسالة في قائمة الدردشات الرئيسية.</string>
     <string name="ExternalVoiceTranscriptionConsent">تمرير الرسائل الصوتية التي تختار تفريغها نصيًا إلى %1$s؟ قد يرسل هذا التطبيق الصوت إلى خادم تم إعداده فيه. تبقى المحادثات السرية دائمًا على هذا الجهاز.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">تحقّق من تطبيق تفريغ الصوت إلى نص في إعدادات Fork واختره من جديد.</string>
 </resources>
