@@ -528,6 +528,8 @@ public class ChatActivity extends BaseFragment implements
 
     private boolean ignoreItemAnimation;
     private ChatActivityChannelButtonsLayout bottomChannelButtonsLayout;
+    private boolean hideEmptyChannelButtonBar;
+    private boolean hideChannelMuteCenter;
     private ChatActivityActionsButtonsLayout actionsButtonsLayout;
 
     @Nullable
@@ -8938,7 +8940,7 @@ public class ChatActivity extends BaseFragment implements
             @Override
             public void setVisibility(int visibility) {
                 super.setVisibility(visibility);
-                bottomViewsVisibilityController.setViewVisible(BOTTOM_OVERLAY_CHAT_CONTAINER, visibility == VISIBLE, getMeasuredWidth() > 0);
+                bottomViewsVisibilityController.setViewVisible(BOTTOM_OVERLAY_CHAT_CONTAINER, visibility == VISIBLE && !hideEmptyChannelButtonBar, getMeasuredWidth() > 0);
             }
         };
         bottomChannelButtonsLayout.setVisibility(View.INVISIBLE);
@@ -30207,6 +30209,9 @@ public class ChatActivity extends BaseFragment implements
         boolean showSuggestButton = false;
         boolean showSearchButton = chatMode == MODE_DEFAULT && ChatObject.isChannelOrGiga(currentChat);
         boolean showGigaGroupButton = false;
+        boolean hideChannelMuteButton = false;
+        final boolean wasEmptyChannelButtonBarHidden = hideEmptyChannelButtonBar;
+        hideEmptyChannelButtonBar = false;
         if (chatMode == MODE_DEFAULT && getMessagesController().isFrozen() && !AccountFrozenAlert.isSpamBot(currentAccount, currentUser)) {
             if (bottomOverlayStartButton != null) {
                 bottomOverlayStartButton.setVisibility(View.INVISIBLE);
@@ -30334,6 +30339,8 @@ public class ChatActivity extends BaseFragment implements
                     bottomOverlayChatText.setTextInfo(LocaleController.getString(R.string.ForumReplyToMessagesInTopic));
                     bottomOverlayChatText.setEnabled(false);
                 } else if (!isThreadChat()) {
+                    hideChannelMuteButton = !isNewsChannel() && chatMode == MODE_DEFAULT && ChatObject.isChannelAndNotMegaGroup(currentChat) && !ChatObject.isNotInChat(currentChat) &&
+                        MessagesController.getGlobalMainSettings().getBoolean("hideChannelMuteButton", false);
                     if (isNewsChannel()) {
                         // [NEWS-ADD-CHATS] the offer, else the joined state
                         final boolean offer = addToChatsOffer && currentChat.in_news;
@@ -30424,6 +30431,10 @@ public class ChatActivity extends BaseFragment implements
                 bottomOverlayChatText.setText(LocaleController.getString(R.string.DeleteThisChat));
             }
         }
+        final boolean wasChannelMuteCenterHidden = hideChannelMuteCenter;
+        hideChannelMuteCenter = hideChannelMuteButton;
+        bottomChannelButtonsLayout.getContainer().setVisibility(hideChannelMuteButton ? View.GONE : View.VISIBLE);
+        hideEmptyChannelButtonBar = hideChannelMuteButton && !showGiftButton && !showSuggestButton;
         if (MessagesController.getGlobalMainSettings().getBoolean("hideBottomButton", false)) {
             bottomOverlayChatText.setText("");
         }
@@ -30594,11 +30605,14 @@ public class ChatActivity extends BaseFragment implements
         bottomChannelButtonsLayout.updateWrappingVisible(animated);
         // [CHANNEL-BAR] a button that comes or goes after the chat is open slides in while the others make room
         final boolean barAnimated = animated || openAnimationEnded && bottomChannelButtonsLayout.isLaidOut();
-        bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_SEARCH, showSearchButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, barAnimated);
+        bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_SEARCH, !hideChannelMuteButton && showSearchButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, barAnimated);
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_DIRECT, showSuggestButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, barAnimated);
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIFT, showGiftButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, barAnimated);
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIGA_GROUP_INFO, showGigaGroupButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, barAnimated);
 
+        if (wasChannelMuteCenterHidden != hideChannelMuteCenter || wasEmptyChannelButtonBarHidden != hideEmptyChannelButtonBar) {
+            onBottomItemsVisibilityChanged();
+        }
         checkRaiseSensors();
     }
 
@@ -48974,7 +48988,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         if (!isInsideContainer && !isInPreviewMode()) {
-            return lerp(Math.max(lerp(defaultIslandHeight, enterViewIslandHeight, enterViewFactor) * visibility, dp(44)), -dp(7), pollAddVisibility);
+            return lerp(Math.max(lerp(defaultIslandHeight, enterViewIslandHeight, enterViewFactor) * visibility, hideEmptyChannelButtonBar ? 0 : dp(44)), -dp(7), pollAddVisibility);
         } else {
             return lerp(defaultIslandHeight, enterViewIslandHeight, enterViewFactor) * visibility;
         }
@@ -49294,7 +49308,8 @@ public class ChatActivity extends BaseFragment implements
             bottomOverlay.setTranslationY(dp(54) * hideFactor);
         }
         if (chatInputViewsContainer != null) {
-            chatInputViewsContainer.setInputBubbleAlpha((int) (255 * (1f - hideFactor)));
+            final float muteCenterFactor = hideChannelMuteCenter ? bottomViewsVisibilityController.getVisibility(BOTTOM_OVERLAY_CHAT_CONTAINER) : 0f;
+            chatInputViewsContainer.setInputBubbleAlpha((int) (255 * (1f - hideFactor) * (1f - muteCenterFactor)));
             chatInputViewsContainer.setInputBubbleTranslationY(dp(54) * hideFactor);
         }
         updateEnterViewGestureExclusionRects();
