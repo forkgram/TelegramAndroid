@@ -602,6 +602,8 @@
     <string name="DisabledMessageWidget">HTML-віджет не підтримується</string>
     <string name="ShowNewMessageButton">Показувати кнопку «Нове повідомлення»</string>
     <string name="ShowNewMessageButtonInfo">Показує кнопку створення повідомлення в основному списку чатів.</string>
+    <string name="HideGreetingStickers">Приховувати вітальні наліпки</string>
+    <string name="HideGreetingStickersInfo">Приховує запропоновану наліпку в порожньому особистому чаті.</string>
     <string name="ExternalVoiceTranscriptionConsent">Передати голосові повідомлення, які ви вибрали для розшифрування, до %1$s? Цей застосунок може надсилати аудіо на налаштований у ньому сервер. Секретні чати завжди залишаються на цьому пристрої.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Перевірте застосунок для розшифрування в налаштуваннях Fork і виберіть його ще раз.</string>
 </resources>
