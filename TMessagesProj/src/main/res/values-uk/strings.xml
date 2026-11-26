@@ -606,6 +606,8 @@
     <string name="HideGreetingStickersInfo">Приховує запропоновану наліпку в порожньому особистому чаті.</string>
     <string name="HideContactsTab">Приховувати вкладку «Контакти»</string>
     <string name="HideContactsTabInfo">Приховує контакти з нижньої панелі. Вибір контакту доступний через «Чати» → «Нове повідомлення». Щоб застосувати зміну, перезапустіть програму.</string>
+    <string name="GifPlaybackControls">Керування відтворенням GIF</string>
+    <string name="GifPlaybackControlsInfo">Показує керування відтворенням і перемотуванням відео-GIF у переглядачі медіа.</string>
     <string name="ExternalVoiceTranscriptionConsent">Передати голосові повідомлення, які ви вибрали для розшифрування, до %1$s? Цей застосунок може надсилати аудіо на налаштований у ньому сервер. Секретні чати завжди залишаються на цьому пристрої.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Перевірте застосунок для розшифрування в налаштуваннях Fork і виберіть його ще раз.</string>
 </resources>
