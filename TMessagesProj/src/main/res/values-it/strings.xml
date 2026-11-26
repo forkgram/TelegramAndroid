@@ -1879,6 +1879,8 @@
     <string name="HideContactsTabInfo">Nasconde Contatti dalla barra in basso. Puoi ancora scegliere un contatto da Chat → Nuovo messaggio. Riavvia l’app per applicare la modifica.</string>
     <string name="GifPlaybackControls">Controlli di riproduzione delle GIF</string>
     <string name="GifPlaybackControlsInfo">Mostra i controlli di riproduzione e la barra di avanzamento per le GIF basate su video nel visualizzatore multimediale.</string>
+    <string name="BluetoothCallControls">Controlli delle chiamate via Bluetooth</string>
+    <string name="BluetoothCallControlsInfo">Sperimentale. I dispositivi Bluetooth compatibili possono mostrare, accettare e rifiutare le chiamate vocali in arrivo. I dati del chiamante non vengono condivisi.</string>
     <string name="ExternalVoiceTranscriptionConsent">Passare a %1$s i messaggi vocali che scegli di trascrivere? L’app potrebbe inviare l’audio a un server configurato al suo interno. Le chat segrete restano sempre su questo dispositivo.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Verifica l’app di trascrizione nelle impostazioni di Fork e selezionala di nuovo.</string>
 </resources>
