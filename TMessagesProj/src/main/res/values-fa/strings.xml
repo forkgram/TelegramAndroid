@@ -348,4 +348,6 @@
     <string name="HideContactsTabInfo">مخاطبان را از نوار پایین پنهان می‌کند. انتخاب مخاطب از گفت‌وگوها ← پیام جدید همچنان در دسترس است. برای اعمال تغییر، برنامه را دوباره راه‌اندازی کنید.</string>
     <string name="GifPlaybackControls">کنترل پخش گیف</string>
     <string name="GifPlaybackControlsInfo">کنترل‌های پخش و نوار زمان را برای گیف‌های مبتنی بر ویدیو در نمایشگر رسانه نشان می‌دهد.</string>
+    <string name="BluetoothCallControls">کنترل تماس‌ها با بلوتوث</string>
+    <string name="BluetoothCallControlsInfo">آزمایشی. دستگاه‌های بلوتوث سازگار می‌توانند تماس‌های صوتی ورودی را نمایش دهند، پاسخ دهند یا رد کنند. اطلاعات تماس‌گیرنده به اشتراک گذاشته نمی‌شود.</string>
 </resources>
