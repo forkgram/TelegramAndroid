@@ -1598,6 +1598,8 @@
     <string name="ShowNewMessageButtonInfo">Mostra o botão de escrever na lista principal de conversas.</string>
     <string name="HideGreetingStickers">Ocultar figurinhas de saudação</string>
     <string name="HideGreetingStickersInfo">Oculta a sugestão de figurinha em uma conversa privada vazia.</string>
+    <string name="HideContactsTab">Ocultar aba Contatos</string>
+    <string name="HideContactsTabInfo">Oculta Contatos na barra inferior. O seletor de contatos continua disponível em Conversas → Nova mensagem. Reinicie o app para aplicar.</string>
     <string name="ExternalVoiceTranscriptionConsent">Encaminhar as mensagens de voz que você escolher transcrever para %1$s? Esse aplicativo pode enviar o áudio para um servidor configurado nele. As conversas secretas sempre ficam neste dispositivo.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Verifique o aplicativo de transcrição nas configurações do Fork e selecione-o novamente.</string>
 </resources>
