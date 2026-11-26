@@ -1717,4 +1717,6 @@
     <string name="HideContactsTabInfo">Blendet Kontakte in der unteren Leiste aus. Die Kontaktauswahl bleibt über Chats → Neue Nachricht verfügbar. App neu starten, um die Änderung anzuwenden.</string>
     <string name="GifPlaybackControls">GIF-Wiedergabesteuerung</string>
     <string name="GifPlaybackControlsInfo">Zeigt Wiedergabesteuerung und Zeitleiste für videobasierte GIFs in der Medienansicht.</string>
+    <string name="BluetoothCallControls">Anrufsteuerung über Bluetooth</string>
+    <string name="BluetoothCallControlsInfo">Experimentell. Kompatible Bluetooth-Geräte können eingehende Sprachanrufe anzeigen, annehmen und ablehnen. Anruferdaten werden nicht weitergegeben.</string>
 </resources>
