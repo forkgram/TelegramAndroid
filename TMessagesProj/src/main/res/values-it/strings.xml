@@ -1879,4 +1879,6 @@
     <string name="HideContactsTabInfo">Nasconde Contatti dalla barra in basso. Puoi ancora scegliere un contatto da Chat → Nuovo messaggio. Riavvia l’app per applicare la modifica.</string>
     <string name="GifPlaybackControls">Controlli di riproduzione delle GIF</string>
     <string name="GifPlaybackControlsInfo">Mostra i controlli di riproduzione e la barra di avanzamento per le GIF basate su video nel visualizzatore multimediale.</string>
+    <string name="BluetoothCallControls">Controlli delle chiamate via Bluetooth</string>
+    <string name="BluetoothCallControlsInfo">Sperimentale. I dispositivi Bluetooth compatibili possono mostrare, accettare e rifiutare le chiamate vocali in arrivo. I dati del chiamante non vengono condivisi.</string>
 </resources>
