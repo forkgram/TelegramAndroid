@@ -609,4 +609,6 @@
     <string name="HideContactsTabInfo">Приховує контакти з нижньої панелі. Вибір контакту доступний через «Чати» → «Нове повідомлення». Щоб застосувати зміну, перезапустіть програму.</string>
     <string name="GifPlaybackControls">Керування відтворенням GIF</string>
     <string name="GifPlaybackControlsInfo">Показує керування відтворенням і перемотуванням відео-GIF у переглядачі медіа.</string>
+    <string name="BluetoothCallControls">Керування викликами через Bluetooth</string>
+    <string name="BluetoothCallControlsInfo">Експериментальна функція. Сумісні пристрої Bluetooth можуть показувати, приймати й відхиляти вхідні голосові виклики. Дані абонента не передаються.</string>
 </resources>
