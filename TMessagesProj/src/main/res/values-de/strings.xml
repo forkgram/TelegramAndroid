@@ -1714,6 +1714,8 @@
     <string name="HideGreetingStickersInfo">Blendet den Stickervorschlag in einem leeren privaten Chat aus.</string>
     <string name="HideContactsTab">Kontakte-Tab ausblenden</string>
     <string name="HideContactsTabInfo">Blendet Kontakte in der unteren Leiste aus. Die Kontaktauswahl bleibt über Chats → Neue Nachricht verfügbar. App neu starten, um die Änderung anzuwenden.</string>
+    <string name="GifPlaybackControls">GIF-Wiedergabesteuerung</string>
+    <string name="GifPlaybackControlsInfo">Zeigt Wiedergabesteuerung und Zeitleiste für videobasierte GIFs in der Medienansicht.</string>
     <string name="ExternalVoiceTranscriptionConsent">Sprachnachrichten, die du transkribieren möchtest, an %1$s weitergeben? Diese App kann die Audiodaten an einen dort konfigurierten Server senden. Geheime Chats bleiben immer auf diesem Gerät.</string>
     <string name="ExternalVoiceTranscriptionSelectAgain">Überprüfe die Transkriptions-App in den Fork-Einstellungen und wähle sie erneut aus.</string>
 </resources>
