@@ -1491,4 +1491,6 @@
     <string name="PodcastShowMore">더 보기</string>
     <string name="PodcastShowLess">접기</string>
     <string name="PodcastOpenEpisode">팟캐스트에서 에피소드 보기</string>
+    <string name="ImportedVoiceWaveform">OGG를 음성 메시지로 보내기</string>
+    <string name="ImportedVoiceWaveformInfo">Ogg Opus 파일을 음성 메시지로 보내고 매번 새로운 무작위 파형을 표시합니다.</string>
 </resources>

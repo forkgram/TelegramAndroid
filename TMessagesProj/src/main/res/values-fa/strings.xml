@@ -366,4 +366,6 @@
     <string name="PodcastShowMore">نمایش بیشتر</string>
     <string name="PodcastShowLess">نمایش کمتر</string>
     <string name="PodcastOpenEpisode">نمایش قسمت در پادکست‌ها</string>
+    <string name="ImportedVoiceWaveform">ارسال OGG به‌صورت پیام صوتی</string>
+    <string name="ImportedVoiceWaveformInfo">فایل‌های Ogg Opus را به‌صورت پیام صوتی با شکل موج تصادفی جدید در هر بار ارسال کنید.</string>
 </resources>

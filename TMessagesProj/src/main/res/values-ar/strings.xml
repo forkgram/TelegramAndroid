@@ -1603,4 +1603,6 @@
     <string name="PodcastShowMore">عرض المزيد</string>
     <string name="PodcastShowLess">عرض أقل</string>
     <string name="PodcastOpenEpisode">إظهار الحلقة في البودكاست</string>
+    <string name="ImportedVoiceWaveform">إرسال OGG كرسالة صوتية</string>
+    <string name="ImportedVoiceWaveformInfo">أرسل ملفات Ogg Opus كرسائل صوتية بشكل موجي عشوائي جديد في كل مرة.</string>
 </resources>

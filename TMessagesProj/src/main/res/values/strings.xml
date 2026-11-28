@@ -12308,4 +12308,6 @@
     <string name="PodcastShowMore">Show more</string>
     <string name="PodcastShowLess">Show less</string>
     <string name="PodcastOpenEpisode">Show episode in podcasts</string>
+    <string name="ImportedVoiceWaveform">Send OGG as voice</string>
+    <string name="ImportedVoiceWaveformInfo">Send Ogg Opus files as voice messages with a new random waveform each time.</string>
 </resources>

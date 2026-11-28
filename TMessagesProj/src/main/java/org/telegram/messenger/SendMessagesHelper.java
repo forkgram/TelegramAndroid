@@ -54,6 +54,7 @@ import androidx.core.view.inputmethod.InputContentInfoCompat;
 import org.json.JSONObject;
 import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.messenger.forkgram.MediaSpoiler;
+import org.telegram.messenger.forkgram.ImportedVoiceWaveform;
 import org.telegram.messenger.forkgram.VoiceTimecodes;
 import org.telegram.messenger.support.SparseLongArray;
 import org.telegram.messenger.utils.EphemeralMessagesHelper;
@@ -9563,10 +9564,15 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 ext = path.substring(idx + 1);
             }
         }
+        final boolean randomVoice = ImportedVoiceWaveform.isEnabled();
+        if (randomVoice && name.toLowerCase(java.util.Locale.ROOT).endsWith(".ogg")) {
+            ext = "ogg";
+        }
         String extL = ext.toLowerCase();
         String permormer = null;
         String title = null;
-        boolean isVoice = false;
+        boolean isVoice = randomVoice && editingMessageObject == null && pollSendParams == null
+                && extL.equals("ogg") && ImportedVoiceWaveform.isOggOpus(f.getAbsolutePath());
         int duration = 0;
         Bitmap cover = null;
         if (extL.equals("mp3") || extL.equals("m4a")) {
@@ -9595,7 +9601,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 if (art != null) {
                     cover = BitmapFactory.decodeByteArray(art, 0, art.length);
                 }
-                if (editingMessageObject == null && extL.equals("ogg") && MediaController.isOpusFile(f.getAbsolutePath()) == 1) {
+                if (!randomVoice && editingMessageObject == null && extL.equals("ogg") && MediaController.isOpusFile(f.getAbsolutePath()) == 1) {
                     isVoice = true;
                 }
             } catch (Exception e) {
@@ -9625,9 +9631,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             attributeAudio.flags |= 2;
             if (isVoice) {
                 attributeAudio.voice = true;
+                if (randomVoice) {
+                    ImportedVoiceWaveform.apply(attributeAudio);
+                }
             }
         }
-        boolean sendNew = false;
+        final boolean importedVoice = randomVoice && attributeAudio != null && attributeAudio.voice;
+        boolean sendNew = importedVoice;
         if (originalPath != null) {
             if (originalPath.endsWith("attheme")) {
                 sendNew = true;
@@ -9781,6 +9791,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 isSticker = true;
             } else if (document.mime_type != null && (document.mime_type.toLowerCase().startsWith("image/") || document.mime_type.toLowerCase().startsWith("video/mp4")) || MessageObject.canPreviewDocument(document)) {
                 docType[0] = 1;
+            } else if (importedVoice) {
+                docType[0] = 3;
             } else if (attributeAudio != null) {
                 docType[0] = 2;
             } else {
@@ -9788,11 +9800,18 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             }
         }
         if (!isEncrypted && groupId != null) {
-            if (docType != null && prevType != null && prevType != docType[0] && pollSendParams == null) {
-                finishGroup(accountInstance, groupId[0], scheduleDate);
+            if (importedVoice) {
+                if (groupId[0] != 0) {
+                    finishGroup(accountInstance, groupId[0], scheduleDate);
+                    groupId[0] = 0;
+                }
+            } else if (docType != null && prevType != null && !prevType.equals(docType[0]) && pollSendParams == null) {
+                if (groupId[0] != 0) {
+                    finishGroup(accountInstance, groupId[0], scheduleDate);
+                }
                 groupId[0] = Utilities.random.nextLong();
             }
-            if (!isSticker) {
+            if (!isSticker && !importedVoice) {
                 params.put("groupId", "" + groupId[0]);
                 if (isGroupFinal) {
                     params.put("final", "1");

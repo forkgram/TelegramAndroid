@@ -156,6 +156,7 @@ import org.telegram.messenger.forkgram.ForkSettings;
 import org.telegram.messenger.forkgram.GoTo;
 import org.telegram.messenger.forkgram.HiddenAccountHelper;
 import org.telegram.messenger.forkgram.LinkReplacements;
+import org.telegram.messenger.forkgram.ImportedVoiceWaveform;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLParseException;
@@ -1828,7 +1829,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                             }
                                             if (type != null && type.startsWith("video/")) {
                                                 videoPath = path;
-                                            } else if (type != null && type.startsWith("audio/ogg") && type.contains("codecs=opus") && MediaController.isOpusFile(path) == 1) {
+                                            } else if (type != null && type.startsWith("audio/ogg") && type.contains("codecs=opus") && (ImportedVoiceWaveform.isEnabled() ? ImportedVoiceWaveform.isOggOpus(path) : MediaController.isOpusFile(path) == 1)) {
                                                 voicePath = path;
                                             } else {
                                                 if (documentsPathsArray == null) {
@@ -6784,9 +6785,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                             document.size = (int) file.length();
                             TLRPC.TL_documentAttributeAudio attributeAudio = new TLRPC.TL_documentAttributeAudio();
                             attributeAudio.voice = true;
-                            attributeAudio.waveform = MediaController.getWaveform(file.getAbsolutePath());
-                            if (attributeAudio.waveform != null) {
-                                attributeAudio.flags |= 4;
+                            if (ImportedVoiceWaveform.isEnabled()) {
+                                ImportedVoiceWaveform.applySharedAudio(attributeAudio, file.getAbsolutePath());
+                            } else {
+                                attributeAudio.waveform = MediaController.getWaveform(file.getAbsolutePath());
+                                if (attributeAudio.waveform != null) {
+                                    attributeAudio.flags |= 4;
+                                }
                             }
                             document.attributes.add(attributeAudio);
 

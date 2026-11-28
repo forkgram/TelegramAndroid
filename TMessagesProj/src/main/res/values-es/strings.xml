@@ -1675,4 +1675,6 @@
     <string name="PodcastShowMore">Mostrar más</string>
     <string name="PodcastShowLess">Mostrar menos</string>
     <string name="PodcastOpenEpisode">Mostrar episodio en Podcasts</string>
+    <string name="ImportedVoiceWaveform">Enviar OGG como mensaje de voz</string>
+    <string name="ImportedVoiceWaveformInfo">Envía archivos Ogg Opus como mensajes de voz con una forma de onda aleatoria nueva cada vez.</string>
 </resources>
