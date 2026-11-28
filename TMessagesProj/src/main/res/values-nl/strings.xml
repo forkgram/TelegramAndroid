@@ -1444,6 +1444,8 @@
     <string name="PodcastShowMore">Meer tonen</string>
     <string name="PodcastShowLess">Minder tonen</string>
     <string name="PodcastOpenEpisode">Aflevering in Podcasts tonen</string>
+    <string name="ImportedVoiceWaveform">OGG als spraakbericht versturen</string>
+    <string name="ImportedVoiceWaveformInfo">Verstuur Ogg Opus-bestanden als spraakberichten met telkens een nieuwe willekeurige golfvorm.</string>
     <string name="BluetoothCallControls">Oproepbediening via Bluetooth</string>
     <string name="BluetoothCallControlsInfo">Experimenteel. Compatibele Bluetooth-apparaten kunnen inkomende spraakoproepen tonen, aannemen en weigeren. Gegevens van de beller worden niet gedeeld.</string>
 </resources>
