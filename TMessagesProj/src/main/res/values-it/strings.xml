@@ -1897,6 +1897,8 @@
     <string name="PodcastShowMore">Mostra di più</string>
     <string name="PodcastShowLess">Mostra di meno</string>
     <string name="PodcastOpenEpisode">Mostra episodio nei podcast</string>
+    <string name="ImportedVoiceWaveform">Invia OGG come messaggio vocale</string>
+    <string name="ImportedVoiceWaveformInfo">Invia file Ogg Opus come messaggi vocali con una nuova forma d’onda casuale ogni volta.</string>
     <string name="BluetoothCallControls">Controlli delle chiamate via Bluetooth</string>
     <string name="BluetoothCallControlsInfo">Sperimentale. I dispositivi Bluetooth compatibili possono mostrare, accettare e rifiutare le chiamate vocali in arrivo. I dati del chiamante non vengono condivisi.</string>
 </resources>

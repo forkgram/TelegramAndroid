@@ -1491,6 +1491,8 @@
     <string name="PodcastShowMore">더 보기</string>
     <string name="PodcastShowLess">접기</string>
     <string name="PodcastOpenEpisode">팟캐스트에서 에피소드 보기</string>
+    <string name="ImportedVoiceWaveform">OGG를 음성 메시지로 보내기</string>
+    <string name="ImportedVoiceWaveformInfo">Ogg Opus 파일을 음성 메시지로 보내고 매번 새로운 무작위 파형을 표시합니다.</string>
     <string name="BluetoothCallControls">블루투스 통화 제어</string>
     <string name="BluetoothCallControlsInfo">실험적 기능입니다. 호환되는 블루투스 기기에서 수신 음성 통화를 표시하거나 받거나 거절할 수 있습니다. 발신자 정보는 공유되지 않습니다.</string>
 </resources>
