@@ -629,4 +629,6 @@
     <string name="PodcastShowMore">Показать ещё</string>
     <string name="PodcastShowLess">Свернуть</string>
     <string name="PodcastOpenEpisode">Показать выпуск в подкастах</string>
+    <string name="ImportedVoiceWaveform">Отправлять OGG как голосовые</string>
+    <string name="ImportedVoiceWaveformInfo">Отправлять файлы Ogg Opus как голосовые сообщения с новой случайной формой волны при каждой отправке.</string>
 </resources>

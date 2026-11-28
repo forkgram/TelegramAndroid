@@ -43,6 +43,7 @@ import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.forkgram.ForkOfflineTranscribe;
 import org.telegram.messenger.forkgram.ForkOfflineTranslate;
 import org.telegram.messenger.forkgram.ForkSettings;
+import org.telegram.messenger.forkgram.ImportedVoiceWaveform;
 import org.telegram.messenger.forkgram.ForkSettingsLock;
 import org.telegram.messenger.forkgram.HiddenAccountHelper;
 import org.telegram.messenger.forkgram.LinkReplacements;
@@ -135,6 +136,7 @@ public class ForkSettingsActivity extends BaseFragment {
     public static final int ID_HIDE_CONTACTS_TAB = 110;
     public static final int ID_GIF_PLAYBACK_CONTROLS = 111;
     public static final int ID_BLUETOOTH_CALL_CONTROLS = 112;
+    public static final int ID_IMPORTED_VOICE_WAVEFORM = 113;
     public static final int ID_RSS_PODCASTS = 114;
     public static final int ID_SHOW_ARCHIVED_STICKERS = 45;
     public static final int ID_STICKER_SIZE = 46;
@@ -800,6 +802,9 @@ public class ForkSettingsActivity extends BaseFragment {
         items.add(UItem.asButtonCheck(ID_RSS_PODCASTS, LocaleController.getString(R.string.RssPodcasts), LocaleController.getString(R.string.RssPodcastsInfo))
             .setChecked(PodcastShelf.isEnabled()).setMultiline(true));
 
+        items.add(UItem.asButtonCheck(ID_IMPORTED_VOICE_WAVEFORM, LocaleController.getString(R.string.ImportedVoiceWaveform), LocaleController.getString(R.string.ImportedVoiceWaveformInfo))
+            .setChecked(ImportedVoiceWaveform.isEnabled()).setMultiline(true));
+
         items.add(UItem.asHeader(LocaleController.getString(R.string.VoiceTimecodesSection)));
         items.add(UItem.asSettingsCell(ID_VOICE_TIMECODES, LocaleController.getString(R.string.VoiceTimecodes), getVoiceTimecodesText()));
         items.add(UItem.asShadow(LocaleController.getString(R.string.VoiceTimecodesInfo)));
@@ -969,6 +974,8 @@ public class ForkSettingsActivity extends BaseFragment {
             showVoiceQualityDialog();
         } else if (id == ID_DISABLE_AUTOPLAY_NEXT_VOICE) {
             toggle("disableAutoplayNextVoice", item, view);
+        } else if (id == ID_IMPORTED_VOICE_WAVEFORM) {
+            toggle(ImportedVoiceWaveform.KEY, item, view);
         } else if (id == ID_SKIP_OWN_VOICE_AUTOPLAY) {
             toggle(SkipOwnVoiceAutoplay.PREF_ENABLED, item, view);
         } else if (id == ID_VOICE_FILE_SIZE) {

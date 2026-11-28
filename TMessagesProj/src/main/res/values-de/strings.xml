@@ -1735,6 +1735,8 @@
     <string name="PodcastShowMore">Mehr anzeigen</string>
     <string name="PodcastShowLess">Weniger anzeigen</string>
     <string name="PodcastOpenEpisode">Folge in Podcasts anzeigen</string>
+    <string name="ImportedVoiceWaveform">OGG als Sprachnachricht senden</string>
+    <string name="ImportedVoiceWaveformInfo">Ogg-Opus-Dateien als Sprachnachrichten mit einer neuen zufälligen Wellenform senden.</string>
     <string name="BluetoothCallControls">Anrufsteuerung über Bluetooth</string>
     <string name="BluetoothCallControlsInfo">Experimentell. Kompatible Bluetooth-Geräte können eingehende Sprachanrufe anzeigen, annehmen und ablehnen. Anruferdaten werden nicht weitergegeben.</string>
 </resources>
