@@ -627,6 +627,8 @@
     <string name="PodcastShowMore">Показати більше</string>
     <string name="PodcastShowLess">Згорнути</string>
     <string name="PodcastOpenEpisode">Показати випуск у подкастах</string>
+    <string name="ImportedVoiceWaveform">Надсилати OGG як голосові</string>
+    <string name="ImportedVoiceWaveformInfo">Надсилати файли Ogg Opus як голосові повідомлення з новою випадковою формою хвилі щоразу.</string>
     <string name="BluetoothCallControls">Керування викликами через Bluetooth</string>
     <string name="BluetoothCallControlsInfo">Експериментальна функція. Сумісні пристрої Bluetooth можуть показувати, приймати й відхиляти вхідні голосові виклики. Дані абонента не передаються.</string>
     <string name="ExternalVoiceTranscriptionConsent">Передати голосові повідомлення, які ви вибрали для розшифрування, до %1$s? Цей застосунок може надсилати аудіо на налаштований у ньому сервер. Секретні чати завжди залишаються на цьому пристрої.</string>
