@@ -113,6 +113,7 @@ import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BackDrawable;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.SimpleActionBar;
 import org.telegram.ui.ActionBar.SimpleActionBarDoneButton;
@@ -184,6 +185,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 
 @SuppressWarnings("unchecked")
@@ -5324,8 +5326,12 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 args.putLong("chat_id", -dialogId);
             }
             args.putInt("message_id", messageObject.getId());
+            if (showSelectedMediaInOpenChat(messageObject, dialogId)) {
+                return;
+            }
             args.putBoolean("need_remove_previous_same_chat_activity", false);
             ChatActivity chatActivity = new ChatActivity(args);
+            chatActivity.setCurrentAccount(profileActivity.getCurrentAccount());
             chatActivity.highlightMessageId = messageObject.getId();
             if (topicId != 0) {
                 ForumUtilities.applyTopic(chatActivity, MessagesStorage.TopicKey.of(dialogId, topicId));
@@ -5426,6 +5432,44 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             }
         }
     }
+
+    private boolean showSelectedMediaInOpenChat(MessageObject message, long targetDialogId) {
+        INavigationLayout layout = profileActivity.getParentLayout();
+        if (layout == null || layout.getLastFragment() != profileActivity
+                || layout.isTransitionAnimationInProgress() || profileActivity.isInPreviewMode()) {
+            return false;
+        }
+        int targetIndex = -1;
+        int loadIndex = -1;
+        List<BaseFragment> stack = layout.getFragmentStack();
+        for (int i = stack.size() - 2; i >= 0; i--) {
+            if (stack.get(i) instanceof ChatActivity) {
+                ChatActivity chat = (ChatActivity) stack.get(i);
+                loadIndex = chat.getSharedMediaJumpLoadIndex(profileActivity.getCurrentAccount(),
+                        targetDialogId, message.getDialogId(), topicId);
+                if (loadIndex >= 0) {
+                    targetIndex = i;
+                    break;
+                }
+            }
+        }
+        if (targetIndex < 0) {
+            return false;
+        }
+        ChatActivity chat = (ChatActivity) stack.get(targetIndex);
+        // Remove intervening screens, never the destination chat. Closing the
+        // profile then restores the existing chat and its view.
+        for (int i = stack.size() - 2; i > targetIndex; i--) {
+            layout.removeFragmentFromStack(stack.get(i), true);
+        }
+        layout.closeLastFragment(false, true);
+        if (layout.getLastFragment() != chat) {
+            return false;
+        }
+        chat.scrollToMessageId(message.getId(), 0, true, loadIndex, true, 0);
+        return true;
+    }
+
 
     private void pinOnUnpinStories(ArrayList<Integer> ids, boolean pin) {
         if (storiesAdapter == null || storiesAdapter.storiesList == null)
