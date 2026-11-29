@@ -18890,6 +18890,16 @@ public class ChatActivity extends BaseFragment implements
     private boolean pinnedProgressIsShowing;
     Runnable updatePinnedProgressRunnable;
 
+    public int getSharedMediaJumpLoadIndex(int account, long targetDialogId, long sourceDialogId, long topicId) {
+        if (isFinishing() || isRemovingFromStack() || isInPreviewMode() || isReport()
+                || currentAccount != account || dialog_id != targetDialogId || chatMode != MODE_DEFAULT
+                || getTopicId() != topicId || isThreadChat() != (topicId != 0)
+                || chatAdapter == null || chatAdapter.isFiltered || waitingForGetDifference) {
+            return -1;
+        }
+        return sourceDialogId == dialog_id ? 0 : sourceDialogId == mergeDialogId && mergeDialogId != 0 && topicId == 0 ? 1 : -1;
+    }
+
     public void scrollToMessageId(int id, int fromMessageId, boolean select, int loadIndex, boolean forceScroll, int forcePinnedMessageId) {
         scrollToMessageId(id, fromMessageId, select, loadIndex, forceScroll, forcePinnedMessageId, null, null);
     }
