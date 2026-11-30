@@ -1623,4 +1623,6 @@
     <string name="PodcastOpenEpisode">Mostrar episódio em Podcasts</string>
     <string name="ImportedVoiceWaveform">Enviar OGG como mensagem de voz</string>
     <string name="ImportedVoiceWaveformInfo">Envie arquivos Ogg Opus como mensagens de voz com uma nova forma de onda aleatória a cada envio.</string>
+    <string name="BluetoothCallControls">Controles de chamadas por Bluetooth</string>
+    <string name="BluetoothCallControlsInfo">Experimental. Dispositivos Bluetooth compatíveis podem exibir, atender e recusar chamadas de voz recebidas. Os dados de quem liga não são compartilhados.</string>
 </resources>

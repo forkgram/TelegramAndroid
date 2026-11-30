@@ -629,4 +629,6 @@
     <string name="PodcastOpenEpisode">Показати випуск у подкастах</string>
     <string name="ImportedVoiceWaveform">Надсилати OGG як голосові</string>
     <string name="ImportedVoiceWaveformInfo">Надсилати файли Ogg Opus як голосові повідомлення з новою випадковою формою хвилі щоразу.</string>
+    <string name="BluetoothCallControls">Керування викликами через Bluetooth</string>
+    <string name="BluetoothCallControlsInfo">Експериментальна функція. Сумісні пристрої Bluetooth можуть показувати, приймати й відхиляти вхідні голосові виклики. Дані абонента не передаються.</string>
 </resources>

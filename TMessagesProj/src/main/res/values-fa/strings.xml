@@ -368,4 +368,6 @@
     <string name="PodcastOpenEpisode">نمایش قسمت در پادکست‌ها</string>
     <string name="ImportedVoiceWaveform">ارسال OGG به‌صورت پیام صوتی</string>
     <string name="ImportedVoiceWaveformInfo">فایل‌های Ogg Opus را به‌صورت پیام صوتی با شکل موج تصادفی جدید در هر بار ارسال کنید.</string>
+    <string name="BluetoothCallControls">کنترل تماس‌ها با بلوتوث</string>
+    <string name="BluetoothCallControlsInfo">آزمایشی. دستگاه‌های بلوتوث سازگار می‌توانند تماس‌های صوتی ورودی را نمایش دهند، پاسخ دهند یا رد کنند. اطلاعات تماس‌گیرنده به اشتراک گذاشته نمی‌شود.</string>
 </resources>
