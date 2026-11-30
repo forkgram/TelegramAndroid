@@ -113,6 +113,12 @@ echo "  profile:   $profile"
 echo "  features:  $features"
 echo "  target dir: $target_dir"
 
+# The pinned tinyasr crate has no external dependencies and ignores Cargo.lock.
+# Prepare its deterministic lockfile on fresh checkouts before the locked build.
+if [[ ! -f "$tinyasr_dir/Cargo.lock" ]]; then
+  run_cargo generate-lockfile --offline --manifest-path "$manifest"
+fi
+
 temporary_archive=
 cleanup() {
   if [ -n "$temporary_archive" ] && [ -f "$temporary_archive" ]; then
