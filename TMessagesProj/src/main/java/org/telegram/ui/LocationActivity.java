@@ -36,11 +36,14 @@ import android.graphics.Shader;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.Drawable;
 import android.location.Location;
+import android.location.LocationListener;
 import android.location.LocationManager;
 import android.net.Uri;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
+import android.os.Bundle;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -76,7 +79,6 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.IMapsProvider;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.ILocationServiceProvider;
 import org.telegram.messenger.LocationController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
@@ -249,8 +251,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
     private CompassHeading compassHeading;
     private IMapsProvider.IMarker myDirectionMarker;
     private boolean myHasRotation;
-    private ILocationServiceProvider.ILocationRequest locationRequest;
-    private ILocationServiceProvider.ILocationListener locationListener;
+    private LocationListener locationListener;
 
     private TLRPC.TL_channelLocation chatLocation;
     private TLRPC.TL_channelLocation initialLocation;
@@ -2518,39 +2519,58 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
      * and turned it into a chevron while moving. The direction on my point is the compass now, so
      * the layer is off and the updates are ours.
      */
+    @SuppressLint("MissingPermission")
     private void startLocationUpdates() {
-        if (!onResumeCalled || locationDenied) {
+        if (!onResumeCalled || locationDenied || locationListener != null) {
             return;
         }
-        if (locationListener == null) {
-            locationRequest = ApplicationLoader.getLocationServiceProvider().onCreateLocationRequest();
-            locationRequest.setPriority(ILocationServiceProvider.PRIORITY_HIGH_ACCURACY);
-            locationRequest.setInterval(1000);
-            locationRequest.setFastestInterval(1000);
-            locationListener = location -> {
-                if (location == null) {
+        LocationManager manager = (LocationManager) ApplicationLoader.applicationContext.getSystemService(Context.LOCATION_SERVICE);
+        if (manager == null) {
+            return;
+        }
+        LocationListener listener = new LocationListener() {
+            @Override
+            public void onLocationChanged(Location location) {
+                if (!onResumeCalled || locationDenied || locationListener != this || location == null) {
                     return;
                 }
                 positionMarker(location);
                 getLocationController().setMapLocation(location, isFirstLocation);
                 isFirstLocation = false;
-            };
-        }
-        try {
-            ApplicationLoader.getLocationServiceProvider().requestLocationUpdates(locationRequest, locationListener);
-        } catch (Exception e) {
-            FileLog.e(e);
+            }
+
+            @Override
+            public void onProviderEnabled(String provider) {}
+
+            @Override
+            public void onProviderDisabled(String provider) {}
+
+            @Override
+            public void onStatusChanged(String provider, int status, Bundle extras) {}
+        };
+        for (String provider : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
+            try {
+                manager.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper());
+                locationListener = listener;
+            } catch (IllegalArgumentException | SecurityException e) {
+                FileLog.e(e);
+            }
         }
     }
 
     private void stopLocationUpdates() {
-        if (locationListener == null) {
+        LocationListener listener = locationListener;
+        locationListener = null;
+        if (listener == null) {
             return;
         }
-        try {
-            ApplicationLoader.getLocationServiceProvider().removeLocationUpdates(locationListener);
-        } catch (Exception e) {
-            FileLog.e(e);
+        LocationManager manager = (LocationManager) ApplicationLoader.applicationContext.getSystemService(Context.LOCATION_SERVICE);
+        if (manager != null) {
+            try {
+                manager.removeUpdates(listener);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
         }
     }
 
