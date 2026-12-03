@@ -47,6 +47,7 @@ dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
     implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.vectordrawable:vectordrawable:1.1.0'
     // Used directly (MutableIntList etc.). Since AGP 9 the compile classpath is no longer aligned
     // with the runtime one, so the version that ships in the APK has to be declared here.
     implementation 'androidx.collection:collection:1.4.2'
@@ -148,10 +149,6 @@ android {
         targetCompatibility JavaVersion.VERSION_17
 
         coreLibraryDesugaringEnabled true
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17
     }
 
     defaultConfig.versionCode = Integer.parseInt(Utils['getVersionCode']())
@@ -290,19 +287,17 @@ def getProps(String propName) {
     }
 }
 
-task buildNativeDeps(description: 'Build native dependencies.') {
+def nativeNdkDirectory = androidComponents.sdkComponents.ndkDirectory
+def buildNativeDeps = tasks.register('buildNativeDeps', Exec) {
+    description = 'Build native dependencies.'
+    workingDir file('jni')
     doFirst {
-        exec {
-            def depsNdk = getProps('NATIVE_DEPS_NDK_DIR')
-            if (depsNdk == null || depsNdk.toString().isEmpty()) {
-                depsNdk = project.hasProperty('NATIVE_DEPS_NDK_DIR') ? project.property('NATIVE_DEPS_NDK_DIR') : System.getenv('NATIVE_DEPS_NDK_DIR')
-            }
-            def ndkDir = (depsNdk != null && !depsNdk.toString().isEmpty()) ? depsNdk : android.ndkDirectory
-            println "NDK Directory: ${ndkDir}"
-            println "Working Directory: ${projectDir}/jni"
-            workingDir "${projectDir}/jni"
-            commandLine 'python3', 'prepare.py', 'silent', 'ndk=' + ndkDir, 'arm', 'arm64'
+        def depsNdk = getProps('NATIVE_DEPS_NDK_DIR')
+        if (depsNdk == null || depsNdk.toString().isEmpty()) {
+            depsNdk = project.hasProperty('NATIVE_DEPS_NDK_DIR') ? project.property('NATIVE_DEPS_NDK_DIR') : System.getenv('NATIVE_DEPS_NDK_DIR')
         }
+        def ndkDir = (depsNdk != null && !depsNdk.toString().isEmpty()) ? depsNdk : nativeNdkDirectory.get().asFile
+        commandLine 'python3', 'prepare.py', 'silent', 'ndk=' + ndkDir, 'arm', 'arm64'
     }
 }
 
