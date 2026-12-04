@@ -22059,9 +22059,13 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
+    public boolean newsTabAllowed() {
+        return !org.telegram.messenger.forkgram.ForkSettings.isNewsTabHidden() && newsFeedAllowed();
+    }
+
     /** The Calls main tab takes the place of Settings: the user turned it on, and News are not there instead. */
     public boolean callsTabShown() {
-        return getUserConfig().showCallsTab && !newsFeedAllowed();
+        return getUserConfig().showCallsTab && !newsTabAllowed();
     }
 
     /** The speech_to_text app config: on-device speech recognition offered to this user. */

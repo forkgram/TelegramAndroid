@@ -12481,6 +12481,8 @@
     <string name="HideGreetingStickersInfo">Hide the sticker suggestion in an empty private chat.</string>
     <string name="HideContactsTab">Hide Contacts tab</string>
     <string name="HideContactsTabInfo">Hide Contacts from the bottom bar. The contact picker remains available from Chats → New Message. Restart the app to apply.</string>
+    <string name="HideNewsTab">Hide News tab</string>
+    <string name="HideNewsTabInfo">Hide News from the bottom navigation bar.</string>
     <string name="GifPlaybackControls">GIF playback controls</string>
     <string name="GifPlaybackControlsInfo">Show playback and seeking controls for video-based GIFs in the media viewer.</string>
     <string name="BluetoothCallControls">Bluetooth call controls</string>
