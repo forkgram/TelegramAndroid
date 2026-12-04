@@ -1,0 +1,3 @@
+13.4.5.0
+— Updated to the official Telegram 13.4.4 source (build 7407).
+— Added an option to hide the News tab in Fork Settings.
