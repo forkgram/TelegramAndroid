@@ -138,6 +138,7 @@ public class ForkSettingsActivity extends BaseFragment {
     public static final int ID_BLUETOOTH_CALL_CONTROLS = 112;
     public static final int ID_IMPORTED_VOICE_WAVEFORM = 113;
     public static final int ID_RSS_PODCASTS = 114;
+    public static final int ID_HIDE_NEWS_TAB = 115;
     public static final int ID_SHOW_ARCHIVED_STICKERS = 45;
     public static final int ID_STICKER_SIZE = 46;
 
@@ -597,6 +598,8 @@ public class ForkSettingsActivity extends BaseFragment {
             .setChecked(pref("hideGreetingStickers", false)).setMultiline(true));
         items.add(UItem.asButtonCheck(ID_HIDE_CONTACTS_TAB, LocaleController.getString(R.string.HideContactsTab), LocaleController.getString(R.string.HideContactsTabInfo))
             .setChecked(pref("hideContactsTab", false)).setMultiline(true));
+        items.add(UItem.asButtonCheck(ID_HIDE_NEWS_TAB, LocaleController.getString(R.string.HideNewsTab), LocaleController.getString(R.string.HideNewsTabInfo))
+            .setChecked(ForkSettings.isNewsTabHidden()).setMultiline(true));
         if (SharedConfig.isUserOwner()) {
             items.add(UItem.asButtonCheck(ID_HIDE_BOTTOM_BUTTON, LocaleController.getString(R.string.HideBottomButton), LocaleController.getString(R.string.HideBottomButtonInfo))
                 .setChecked(pref("hideBottomButton", false)).setMultiline(true));
@@ -873,6 +876,8 @@ public class ForkSettingsActivity extends BaseFragment {
             toggle("hideGreetingStickers", item, view);
         } else if (id == ID_HIDE_CONTACTS_TAB) {
             toggle("hideContactsTab", item, view);
+        } else if (id == ID_HIDE_NEWS_TAB) {
+            ForkSettings.applyEffect(currentAccount, ForkSettings.HIDE_NEWS_TAB, toggle(ForkSettings.HIDE_NEWS_TAB, item, view));
         } else if (id == ID_RSS_PODCASTS) {
             toggle(PodcastShelf.KEY, item, view);
         } else if (id == ID_BLUETOOTH_CALL_CONTROLS) {
