@@ -609,6 +609,8 @@
     <string name="HideGreetingStickersInfo">Приховує запропоновану наліпку в порожньому особистому чаті.</string>
     <string name="HideContactsTab">Приховувати вкладку «Контакти»</string>
     <string name="HideContactsTabInfo">Приховує контакти з нижньої панелі. Вибір контакту доступний через «Чати» → «Нове повідомлення». Щоб застосувати зміну, перезапустіть програму.</string>
+    <string name="HideNewsTab">Приховувати вкладку «Новини»</string>
+    <string name="HideNewsTabInfo">Приховує «Новини» з нижньої панелі навігації.</string>
     <string name="GifPlaybackControls">Керування відтворенням GIF</string>
     <string name="GifPlaybackControlsInfo">Показує керування відтворенням і перемотуванням відео-GIF у переглядачі медіа.</string>
     <string name="RssPodcasts">Подкасти</string>
