@@ -42,7 +42,12 @@ object ForkSettings {
     private val TEST_BUILD: Boolean
         get() = ApplicationLoader.applicationContext?.packageName?.contains(".test") == true
 
+    const val HIDE_NEWS_TAB = "hideNewsTab"
+
     private fun prefs() = MessagesController.getGlobalMainSettings()
+
+    @JvmStatic
+    fun isNewsTabHidden() = prefs().getBoolean(HIDE_NEWS_TAB, false)
 
     private fun parseBool(raw: String): Boolean? = when (raw.lowercase()) {
         "true", "1", "on" -> true
@@ -148,6 +153,7 @@ object ForkSettings {
         BoolOption("showNewMessageButton", ForkSettingsActivity.ID_SHOW_NEW_MESSAGE_BUTTON, false),
         BoolOption("hideGreetingStickers", ForkSettingsActivity.ID_HIDE_GREETING_STICKERS, false),
         BoolOption("hideContactsTab", ForkSettingsActivity.ID_HIDE_CONTACTS_TAB, false),
+        BoolOption(HIDE_NEWS_TAB, ForkSettingsActivity.ID_HIDE_NEWS_TAB, false),
         BoolOption("gifPlaybackControls", ForkSettingsActivity.ID_GIF_PLAYBACK_CONTROLS, false),
         BoolOption("bluetoothCallControls", ForkSettingsActivity.ID_BLUETOOTH_CALL_CONTROLS, false),
         BoolOption(PodcastShelf.KEY, ForkSettingsActivity.ID_RSS_PODCASTS, false),
@@ -404,6 +410,8 @@ object ForkSettings {
         when (key) {
             "forceBlockScreenshots" ->
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetPasscode, false)
+            HIDE_NEWS_TAB ->
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.callTabsVisibleToggled)
             "unmutedOnTop" ->
                 MessagesController.getInstance(account).sortDialogs(null)
             "hideAllChatsTab", "folderTabsStyle" ->
