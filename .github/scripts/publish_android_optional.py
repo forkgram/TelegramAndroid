@@ -330,9 +330,8 @@ def publish(args):
         post_id = args.reconcile_apk_id
         print(f"Reusing verified APK post https://t.me/{FILES_CHANNEL}/{post_id}; no document upload performed", flush=True)
     else:
-        default_changelog = (f"— Updated to {version.rsplit('.', 1)[0]} build of the official Telegram."
-                             if release else "— Optional update.")
-        changelog = os.environ.get("FORK_CHANGELOG", "").strip() or default_changelog
+        changelog = (release_changelog(version) if release
+                     else os.environ.get("FORK_CHANGELOG", "").strip() or "— Optional update.")
         caption = f"Fork Client Android.\n\n{version} Changelog:\n{changelog}"
         print("APK upload starting once. If interrupted, reconcile the files channel before a new dispatch.", flush=True)
         sent = api(token, "sendDocument", [
@@ -376,6 +375,20 @@ def publish(args):
     print(f"Android {version} {kind} feed verified at @{FEED_CHANNEL}/{feed_id}")
 
 
+def release_changelog(version):
+    override = os.environ.get("FORK_CHANGELOG", "").strip()
+    if override:
+        return override
+    workspace = os.environ.get("GITHUB_WORKSPACE")
+    if workspace:
+        notes = Path(workspace) / ".github" / "android-release-notes.txt"
+        if notes.is_file():
+            tagged_version, _, body = notes.read_text(encoding="utf-8").partition("\n")
+            if tagged_version.strip() == version and body.strip():
+                return body.strip()
+    return f"— Updated to {version.rsplit('.', 1)[0]} build of the official Telegram."
+
+
 def announce(version):
     if not re.fullmatch(VERSION, version):
         raise PublishError("Invalid announcement version")
@@ -390,8 +403,7 @@ def announce(version):
     filename = f"ForkClient {version}.apk"
     apk = Path(filename)
     alternate = f"ForkClient.{version}.apk"
-    caption = (f"Fork Client Android.\n\n{version} Changelog:\n"
-               f"— Updated to {version.rsplit('.', 1)[0]} build of the official Telegram.")
+    caption = f"Fork Client Android.\n\n{version} Changelog:\n{release_changelog(version)}"
 
     def matches(post):
         return "".join(post.document).strip() in (filename, alternate)
