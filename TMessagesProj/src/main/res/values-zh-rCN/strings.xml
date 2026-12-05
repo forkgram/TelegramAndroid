@@ -16,7 +16,7 @@
     <string name="TranslationEngineOfflineInfo">离线翻译在设备本地运行，需要从 F-Droid 安装 **离线翻译器** 应用。</string>
     <string name="DropScreenshotCaptionInfo">从其他应用分享截图时，移除截图说明文字。</string>
     <string name="HideInAppHintsInfo">隐藏聊天列表中的推广横幅，以及聊天中的生日提醒。</string>
-    <string name="HideBottomButtonInfo">将底部栏按钮（静音、加入）置空，并忽略对这些按钮的点击。</string>
+    <string name="HideBottomButtonInfo">隐藏底部按钮（静音、加入），并禁用其点击操作</string>
     <string name="OpenArchiveOnPullInfo">下拉聊天列表时打开“归档”文件夹。</string>
     <string name="HideStoriesInArchiveInfo">隐藏“已归档聊天”中的故事栏。</string>
     <string name="DisableThumbsInDialogListInfo">隐藏聊天列表中最后一条消息的媒体缩略图。</string>
@@ -155,8 +155,8 @@
     <string name="BotSetPlatform">更改平台</string>
     <string name="BotSetPlatformTitle">更改机器人平台</string>
     <string name="BotSetPlatformAbout">更改后请重启，以便为当前机器人应用新的平台。</string>
-    <string name="BotCopyUrl">复制每次点击的链接</string>
-    <string name="QuickRepeatButton">快捷重复按钮</string>
+    <string name="BotCopyUrl">点击链接时自动复制</string>
+    <string name="QuickRepeatButton">快捷复用按钮</string>
     <string name="QuickRepeatButtonInfo">在机器人聊天中，为你发送的消息旁添加圆形重复按钮。点按后会将消息文本重新填入输入框。机器人聊天中的 ⋮ 菜单可以覆盖该聊天的设置。</string>
     <string name="QuickRepeatEnable">启用快捷重复</string>
     <string name="QuickRepeatDisable">禁用快捷重复</string>
