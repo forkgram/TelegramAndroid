@@ -1,0 +1,101 @@
+name: Recover Android 13.4.7.0
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [preflight, publish]
+        default: preflight
+        required: true
+      expected_feed_id:
+        type: string
+      expected_feed_sha256:
+        type: string
+      expected_files_id:
+        type: string
+
+permissions:
+  actions: read
+  attestations: read
+  contents: read
+
+concurrency:
+  group: fork-client-android-telegram
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  recover:
+    if: github.repository == 'forkgram/TelegramAndroid' && github.ref == 'refs/heads/dev' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    environment: android-telegram
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify the original artifact record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/forkgram/TelegramAndroid/actions/artifacts/16187392782 |
+            jq -e '.id == 16187392782 and .name == "android-signed-apk" and .expired == false and
+              .workflow_run.id == 48090161400 and .workflow_run.head_branch == "dev" and
+              .workflow_run.head_repository_id == 152162562 and .workflow_run.repository_id == 152162562 and
+              .workflow_run.head_sha == "e8c7c4ae77e416a228eeebb79f77b83b786fbffe" and
+              .digest == "sha256:4dae1e2b963b655d78f4d966068b7dae873a56f7b7a0ef00049632184d7eed23"' >/dev/null
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: '16187392782'
+          merge-multiple: true
+          run-id: '48090161400'
+          github-token: ${{ github.token }}
+          repository: forkgram/TelegramAndroid
+          path: ${{ runner.temp }}/telegram-release
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Verify APK digest and build provenance
+        working-directory: ${{ runner.temp }}/telegram-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$(cat version.txt)" == 13.4.7.0 ]] || exit 1
+          printf '%s  %s\n' 4a6d10f09360570e5f712e45d005d59f95a4dec0226ce65b7527bd42cfc1f4da 'ForkClient 13.4.7.0.apk' | sha256sum -c -
+          gh attestation verify 'ForkClient 13.4.7.0.apk' -R forkgram/TelegramAndroid \
+            --signer-workflow forkgram/TelegramAndroid/.github/workflows/tandroid.yml \
+            --source-ref refs/heads/dev --source-digest e8c7c4ae77e416a228eeebb79f77b83b786fbffe
+      - name: Check or publish the original stable APK through Bot API
+        timeout-minutes: 30
+        working-directory: ${{ runner.temp }}/telegram-release
+        env:
+          MODE: ${{ inputs.mode }}
+          EXPECTED_FEED_ID: ${{ inputs.expected_feed_id }}
+          EXPECTED_FEED_SHA256: ${{ inputs.expected_feed_sha256 }}
+          EXPECTED_FILES_ID: ${{ inputs.expected_files_id }}
+          ANDROID_BOT_TOKEN: ${{ secrets.ANDROID_BOT_TOKEN }}
+          ANDROID_BOT_API_SSH_KEY: ${{ secrets.ANDROID_BOT_API_SSH_KEY }}
+          ANDROID_BOT_API_SSH_KNOWN_HOSTS: ${{ vars.ANDROID_BOT_API_SSH_KNOWN_HOSTS }}
+        run: |
+          args=(--mode release)
+          if [[ "$MODE" == preflight ]]; then
+            args+=(--preflight)
+          else
+            [[ "$MODE" == publish && "$EXPECTED_FEED_ID" =~ ^[1-9][0-9]*$ &&
+              "$EXPECTED_FILES_ID" =~ ^[1-9][0-9]*$ && "$EXPECTED_FEED_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+            args+=(--expected-feed-id "$EXPECTED_FEED_ID" --expected-feed-sha256 "$EXPECTED_FEED_SHA256"
+              --expected-files-id "$EXPECTED_FILES_ID")
+          fi
+          bash "$GITHUB_WORKSPACE/.github/scripts/publish_android_bot_api.sh" 13.4.7.0 "${args[@]}"
+      - name: Announce published stable APK in Forkgram
+        if: inputs.mode == 'publish'
+        timeout-minutes: 25
+        working-directory: ${{ runner.temp }}/telegram-release
+        env:
+          ANDROID_BOT_TOKEN: ${{ secrets.ANDROID_BOT_TOKEN }}
+          ANDROID_BOT_API_SSH_KEY: ${{ secrets.ANDROID_BOT_API_SSH_KEY }}
+          ANDROID_BOT_API_SSH_KNOWN_HOSTS: ${{ vars.ANDROID_BOT_API_SSH_KNOWN_HOSTS }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/publish_android_bot_api.sh" 13.4.7.0 --announce
