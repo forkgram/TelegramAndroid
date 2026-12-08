@@ -89,7 +89,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018'
           sudo apt update
           sudo apt -y install ninja-build meson nasm gperf pkg-config unzip
-          for crate in TMessagesProj/jni/{rust-bundle,wallet-engine,twidget/nova}; do
+          for crate in TMessagesProj/jni/{rust-bundle,wallet-engine,twidget/rust,twidget/client}; do
             (cd "$crate" && rustup show active-toolchain && rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android)
           done
       - name: Assemble unsigned APK
