@@ -184,6 +184,7 @@ object ForkSettings {
         BoolOption("hideChannelMuteButton", ForkSettingsActivity.ID_HIDE_CHANNEL_MUTE_BUTTON, false),
         BoolOption("formatWithSeconds", ForkSettingsActivity.ID_FORMAT_WITH_SECONDS, false),
         BoolOption("hideAiEditor", ForkSettingsActivity.ID_HIDE_AI_EDITOR, false),
+        BoolOption("showQuickEditButton", ForkSettingsActivity.ID_SHOW_QUICK_EDIT_BUTTON, false),
 
         BoolOption("disableQuickReaction", ForkSettingsActivity.ID_DISABLE_QUICK_REACTION, false),
         BoolOption("hideMessageReactions", ForkSettingsActivity.ID_HIDE_MESSAGE_REACTIONS, false),

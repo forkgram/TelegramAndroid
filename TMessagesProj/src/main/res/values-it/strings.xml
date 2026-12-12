@@ -141,6 +141,8 @@
     <string name="HideChannelMuteButtonInfo">Nasconde il pulsante per silenziare o riattivare le notifiche in fondo ai canali a cui sei iscritto. Puoi ancora modificare le notifiche dal menu del canale.</string>
     <string name="FormatWithSecondsInfo">Mostrare i secondi negli orari dei messaggi e in altri orari.</string>
     <string name="HideAiEditorInfo">Nascondere il pulsante di riscrittura IA nei campi messaggio e didascalia.</string>
+    <string name="ShowQuickEditButton">Mostra il pulsante di modifica rapida</string>
+    <string name="ShowQuickEditButtonInfo">Mostra una matita accanto ai tuoi messaggi modificabili.</string>
     <string name="FormattingMenuInfo">Tieni premuta un\'opzione e trascinala per riordinarla. Le opzioni non selezionate vengono nascoste dal menu di selezione del testo.</string>
     <string name="DisableQuickReactionInfo">Non inviare una reazione al doppio tocco su un messaggio.</string>
     <string name="HideMessageReactionsInfo">Non mostrare le reazioni sotto i messaggi.</string>

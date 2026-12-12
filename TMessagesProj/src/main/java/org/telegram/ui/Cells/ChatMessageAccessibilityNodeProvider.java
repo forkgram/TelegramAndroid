@@ -416,6 +416,9 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
             if (smallIcon == MediaActionDrawable.ICON_DOWNLOAD) {
                 info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.acc_action_small_button, getString("AccActionDownload", R.string.AccActionDownload)));
             }
+            if (cell.hasQuickEditButton()) {
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.acc_action_quick_edit, getString("Edit", R.string.Edit)));
+            }
             if (cell.drawSummarizeButton || cell.drawSummaryReply) {
                 info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.acc_action_summarize, getString("SummaryTitle", R.string.SummaryTitle)));
             }

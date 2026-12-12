@@ -42174,6 +42174,35 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
+        public boolean canQuickEditMessage(MessageObject message) {
+            return chatMode == MODE_DEFAULT && !isInsideContainer && currentEncryptedChat == null
+                && getParentActivity() != null && canPerformActions() && !actionBar.isSearchFieldVisible()
+                && chatActivityEnterView != null && mentionContainer != null
+                && !chatActivityEnterView.hasAudioToSend() && !chatActivityEnterView.isRecordingAudioVideo()
+                && !chatActivityEnterView.isEditingMessage() && !getMessagesController().isFrozen()
+                && chatActivityEnterView.getVisibility() == View.VISIBLE
+                && (currentChat == null || ChatObject.canSendMessages(currentChat)
+                    && (!ChatObject.isChannel(currentChat) || currentChat.megagroup || ChatObject.canPost(currentChat))
+                    && (!ChatObject.isNotInChat(currentChat) || ChatObject.isMonoForum(currentChat) || isThreadChat()))
+                && message.isOutOwner() && message.isSent() && message.getId() > 0 && !message.isEditing()
+                && !message.scheduled && !message.isSponsored() && !message.isExpiredStory()
+                && message.getDialogId() == dialog_id && message.getGroupId() == 0
+                && (threadMessageObjects == null || !threadMessageObjects.contains(message))
+                && message.type != MessageObject.TYPE_STORY && message.type != MessageObject.TYPE_POLL
+                && message.canEditMessage(currentChat);
+        }
+
+        @Override
+        public boolean didPressQuickEditButton(ChatMessageCell cell) {
+            final MessageObject message = cell.getMessageObject();
+            if (message == null || !canQuickEditMessage(message)) {
+                return false;
+            }
+            startEditingMessageObject(message);
+            return true;
+        }
+
+        @Override
         public void didPressSideButton(ChatMessageCell cell) {
             if (getParentActivity() == null) {
                 return;
