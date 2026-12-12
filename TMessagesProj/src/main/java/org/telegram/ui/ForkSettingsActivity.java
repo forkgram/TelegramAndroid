@@ -139,6 +139,7 @@ public class ForkSettingsActivity extends BaseFragment {
     public static final int ID_IMPORTED_VOICE_WAVEFORM = 113;
     public static final int ID_RSS_PODCASTS = 114;
     public static final int ID_HIDE_NEWS_TAB = 115;
+    public static final int ID_SHOW_QUICK_EDIT_BUTTON = 116;
     public static final int ID_SHOW_ARCHIVED_STICKERS = 45;
     public static final int ID_STICKER_SIZE = 46;
 
@@ -681,6 +682,8 @@ public class ForkSettingsActivity extends BaseFragment {
             .setChecked(pref("formatWithSeconds", false)).setMultiline(true));
         items.add(UItem.asButtonCheck(ID_HIDE_AI_EDITOR, LocaleController.getString(R.string.HideAiEditor), LocaleController.getString(R.string.HideAiEditorInfo))
             .setChecked(pref("hideAiEditor", false)).setMultiline(true));
+        items.add(UItem.asButtonCheck(ID_SHOW_QUICK_EDIT_BUTTON, LocaleController.getString(R.string.ShowQuickEditButton), LocaleController.getString(R.string.ShowQuickEditButtonInfo))
+            .setChecked(pref("showQuickEditButton", false)).setMultiline(true));
         items.add(UItem.asSettingsCell(ID_FORMATTING_MENU, LocaleController.getString(R.string.FormattingMenu), null));
         items.add(UItem.asSettingsCell(ID_LINK_REPLACEMENTS, LocaleController.getString(R.string.LinkCleanup), getLinkReplacementsText()));
         items.add(UItem.asShadow(null));
@@ -932,6 +935,8 @@ public class ForkSettingsActivity extends BaseFragment {
             toggle("formatWithSeconds", item, view);
         } else if (id == ID_HIDE_AI_EDITOR) {
             toggle("hideAiEditor", item, view);
+        } else if (id == ID_SHOW_QUICK_EDIT_BUTTON) {
+            toggle("showQuickEditButton", item, view);
         } else if (id == ID_FORMATTING_MENU) {
             presentFragment(new FormattingMenuActivity());
         } else if (id == ID_LINK_REPLACEMENTS) {
