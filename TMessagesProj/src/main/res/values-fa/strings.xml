@@ -51,6 +51,8 @@
     <string name="HideChannelMuteButtonInfo">دکمه قطع و وصل صدا را در پایین کانال‌هایی که عضو آن‌ها هستید پنهان کنید. تنظیمات اعلان همچنان در منوی کانال در دسترس است.</string>
     <string name="FormatWithSecondsInfo">ثانیه‌ها در زمان پیام‌ها و دیگر زمان‌ها نمایش داده شوند.</string>
     <string name="HideAiEditorInfo">دکمهٔ بازنویسی هوش مصنوعی در کادر پیام و شرح پنهان شود.</string>
+    <string name="ShowQuickEditButton">نمایش دکمهٔ ویرایش سریع</string>
+    <string name="ShowQuickEditButtonInfo">کنار پیام‌های قابل‌ویرایش شما یک مداد نمایش می‌دهد.</string>
     <string name="FormattingMenuInfo">برای جابه‌جایی، گزینه را نگه دارید و بکشید. گزینه‌های تیک‌نخورده از منوی انتخاب متن پنهان می‌شوند.</string>
     <string name="DisableQuickReactionInfo">با دو بار ضربه روی پیام، واکنشی ارسال نشود.</string>
     <string name="HideMessageReactionsInfo">حباب‌های واکنش زیر پیام‌ها نمایش داده نشوند.</string>

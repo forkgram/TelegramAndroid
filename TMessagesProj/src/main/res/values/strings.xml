@@ -39,6 +39,8 @@
     <string name="HideChannelMuteButtonInfo">Hide the Mute and Unmute button at the bottom of subscribed channels. You can still change notifications from the channel menu.</string>
     <string name="FormatWithSecondsInfo">Show seconds in message timestamps and other times.</string>
     <string name="HideAiEditorInfo">Hide the AI rewrite button in message and caption fields.</string>
+    <string name="ShowQuickEditButton">Show quick edit button</string>
+    <string name="ShowQuickEditButtonInfo">Show a pencil next to your editable messages.</string>
     <string name="FormattingMenuInfo">Hold and drag an option to reorder it. Unchecked options are hidden from the text selection menu.</string>
     <string name="DisableQuickReactionInfo">Do not send a reaction when a message is double-tapped.</string>
     <string name="HideMessageReactionsInfo">Do not draw reaction bubbles under messages.</string>
