@@ -672,6 +672,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         default void didPressRepeatButton(ChatMessageCell cell) {
         }
 
+        default boolean canQuickEditMessage(MessageObject message) {
+            return false;
+        }
+
+        default boolean didPressQuickEditButton(ChatMessageCell cell) {
+            return false;
+        }
+
         default void didQuickShareStart(ChatMessageCell cell, float x, float y) {
         }
 
@@ -4978,7 +4986,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return true;
         }
 
-        if (checkRepeatButtonMotionEvent(event)) {
+        if (checkQuickEditButtonMotionEvent(event) || checkRepeatButtonMotionEvent(event)) {
             return true;
         }
 
@@ -7078,6 +7086,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             sideButtonPressed = false;
             pressedSideButton = 0;
+            setQuickEditPressed(null);
             hasNewLineForTime = false;
             flipImage = false;
             isThreadPost = isThreadChat && messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.channel_post != 0 && messageObject.messageOwner.reply_to == null;
@@ -18572,7 +18581,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 right = currentBackgroundDrawable.getBounds().right;
             }
 
-            if (drawSideButton != 0) {
+            if (drawSideButton != 0 || hasQuickEditButton()) {
                 if (currentMessageObject.isOutOwner()) {
                     left -= dp(8 + 32);
                 } else {
@@ -19377,6 +19386,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             (!transitionParams.transitionBotButtons.isEmpty() && transitionParams.animateBotButtonsChanged) ||
             !botButtons.isEmpty() ||
             drawSideButton != 0 ||
+            hasQuickEditButton() ||
             drawNameLayout && nameLayout != null && currentNameEmojiStatusDrawable != null && !currentNameEmojiStatusDrawable.isEmpty() ||
             animatedEmojiStack != null && !animatedEmojiStack.holders.isEmpty() ||
             currentNameStatusDrawable != null && !currentNameStatusDrawable.isEmpty() ||
@@ -19764,6 +19774,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         drawSideButton(canvas);
         drawSummarizeButton(canvas);
         drawRepeatButton(canvas);
+        drawQuickEditButton(canvas);
     }
 
     public void drawAnimatedEmojis(Canvas canvas, float alpha) {
@@ -20114,6 +20125,102 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 canvas.restoreToCount(restoreToSponosoredAlpha);
             }
         }
+    }
+
+    // Keep the optional shortcut in the same gutter as the other message actions.
+    private final RectF quickEditRect = new RectF();
+    private Drawable quickEditIcon;
+    private Paint quickEditRing;
+    private int quickEditTint;
+    private ButtonBounce quickEditBounce;
+    private MessageObject quickEditPressedMessage;
+
+    private void setQuickEditPressed(MessageObject message) {
+        if (quickEditPressedMessage == message) {
+            return;
+        }
+        quickEditPressedMessage = message;
+        if (quickEditBounce == null) {
+            quickEditBounce = new ButtonBounce(this, 1f, 0.45f, 1.4f);
+        }
+        quickEditBounce.setPressed(message != null);
+        invalidate();
+    }
+
+    boolean hasQuickEditButton() {
+        if (currentMessageObject == null || !currentMessageObject.isOutOwner()
+            || !MessagesController.getGlobalMainSettings().getBoolean("showQuickEditButton", false)
+            || isCompactLayout() || drawSideButton != 0 || checkNeedDrawRepeatButton()
+            || currentBackgroundDrawable == null || delegate == null || !delegate.canQuickEditMessage(currentMessageObject)) {
+            return false;
+        }
+        final int size = dp(30);
+        final int left = getBackgroundDrawableLeft() - dp(9) - size;
+        if (left < dp(7) || layoutHeight < size) {
+            return false;
+        }
+        final float top = layoutHeight <= dp(56) ? (layoutHeight - size) / 2f : layoutHeight - dp(9) - size;
+        quickEditRect.set(left, top, left + size, top + size);
+        return true;
+    }
+
+    private void drawQuickEditButton(Canvas canvas) {
+        if (!hasQuickEditButton()) {
+            return;
+        }
+        final int tint = getThemedColor(Theme.key_chat_serviceText);
+        if (quickEditIcon == null) {
+            quickEditIcon = getResources().getDrawable(R.drawable.msg_classic_quick_edit, getContext().getTheme()).mutate();
+            quickEditRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+            quickEditRing.setStyle(Paint.Style.STROKE);
+            quickEditRing.setStrokeWidth(dpf2(1f));
+            quickEditTint = tint;
+            quickEditIcon.setTint(tint);
+            quickEditRing.setColor(ColorUtils.setAlphaComponent(tint, 48));
+        } else if (quickEditTint != tint) {
+            quickEditTint = tint;
+            quickEditIcon.setTint(tint);
+            quickEditRing.setColor(ColorUtils.setAlphaComponent(tint, 48));
+        }
+        final float x = quickEditRect.centerX(), y = quickEditRect.centerY();
+        final float radius = quickEditRect.width() / 2f;
+        final float scale = quickEditBounce == null ? 1f : quickEditBounce.getScale(0.06f);
+        canvas.save();
+        canvas.scale(scale, scale, x, y);
+        setServicePosition();
+        canvas.drawCircle(x, y, radius, getServicePaint(
+            quickEditPressedMessage == null ? ServiceType.ACTION : ServiceType.ACTION_SELECTED, 1f));
+        canvas.drawCircle(x, y, radius - quickEditRing.getStrokeWidth() / 2f, quickEditRing);
+        final int ix = Math.round(x), iy = Math.round(y), half = dp(10);
+        quickEditIcon.setBounds(ix - half, iy - half, ix + half, iy + half);
+        quickEditIcon.draw(canvas);
+        canvas.restore();
+    }
+
+    private boolean checkQuickEditButtonMotionEvent(MotionEvent event) {
+        final int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            setQuickEditPressed(null);
+        } else if (quickEditPressedMessage == null) {
+            return false;
+        }
+        final float x = getEventX(event), y = getEventY(event);
+        final int pad = dp(7);
+        final boolean inside = hasQuickEditButton() && x >= quickEditRect.left - pad
+            && x < quickEditRect.right + pad && y >= quickEditRect.top - pad && y < quickEditRect.bottom + pad;
+        if (action == MotionEvent.ACTION_DOWN) {
+            if (!inside) {
+                return false;
+            }
+            setQuickEditPressed(currentMessageObject);
+        } else if (!inside || action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_UP) {
+            final boolean click = action == MotionEvent.ACTION_UP && inside && quickEditPressedMessage == currentMessageObject;
+            setQuickEditPressed(null);
+            if (click && delegate.didPressQuickEditButton(this)) {
+                playSoundEffect(SoundEffectConstants.CLICK);
+            }
+        }
+        return true;
     }
 
     private final RectF repeatButtonRect = new RectF();
@@ -24836,6 +24943,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     delegate.didPressHiddenForward(ChatMessageCell.this);
                 }
             }
+        } else if (action == R.id.acc_action_quick_edit) {
+            return hasQuickEditButton() && delegate.didPressQuickEditButton(this);
         } else if (action == R.id.acc_action_summarize) {
             if (delegate != null) {
                 delegate.didPressSummarize(this, drawSummaryReply);

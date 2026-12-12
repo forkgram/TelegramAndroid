@@ -127,6 +127,8 @@
     <string name="HideChannelMuteButtonInfo">Скрывает кнопку включения и отключения уведомлений внизу каналов, на которые вы подписаны. Управлять уведомлениями по-прежнему можно из меню канала.</string>
     <string name="FormatWithSecondsInfo">Показывать секунды во времени сообщений и других отметках времени.</string>
     <string name="HideAiEditorInfo">Скрывать кнопку ИИ-редактора в полях сообщения и подписи.</string>
+    <string name="ShowQuickEditButton">Кнопка быстрого редактирования</string>
+    <string name="ShowQuickEditButtonInfo">Показывать карандаш рядом с вашими сообщениями, которые можно изменить.</string>
     <string name="FormattingMenuInfo">Удерживайте и перетащите пункт, чтобы изменить порядок. Пункты без галочки скрыты из меню выделения текста.</string>
     <string name="DisableQuickReactionInfo">Не отправлять реакцию при двойном нажатии на сообщение.</string>
     <string name="HideMessageReactionsInfo">Не отображать реакции под сообщениями.</string>
