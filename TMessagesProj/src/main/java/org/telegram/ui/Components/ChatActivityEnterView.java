@@ -8877,8 +8877,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         updateFieldRight(lastAttachVisible);
     }
 
-    // [AI-SEND-MENU] shared by the AI button (3+ lines) and the send long-press menu (any length)
     private boolean canOpenAiEditor() {
+        if (MessagesController.getGlobalMainSettings().getBoolean("hideAiEditor", false)) return false;
         if (parentFragment == null || parentFragment.isSecretChat() || isStories) return false;
         if (dictation != null && dictation.isActive()) return false;
         if (richDraftActive) return richDraftMessage != null;
