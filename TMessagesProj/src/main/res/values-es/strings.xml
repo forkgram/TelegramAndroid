@@ -140,7 +140,7 @@
     <string name="HideChannelMuteButton">Ocultar el botón de silenciar en canales</string>
     <string name="HideChannelMuteButtonInfo">Oculta el botón para silenciar o activar el sonido al pie de los canales a los que te has unido. Puedes cambiar las notificaciones desde el menú del canal.</string>
     <string name="FormatWithSecondsInfo">Mostrar los segundos en la hora de los mensajes y otras horas.</string>
-    <string name="HideAiEditorInfo">Ocultar el botón de reescritura con IA en los campos de mensaje y descripción.</string>
+    <string name="HideAiEditorInfo">Ocultar el botón de reescritura con IA en los campos de mensaje y descripción y la opción de reescritura con IA en el menú de envío.</string>
     <string name="ShowQuickEditButton">Mostrar botón de edición rápida</string>
     <string name="ShowQuickEditButtonInfo">Muestra un lápiz junto a tus mensajes que se pueden editar.</string>
     <string name="FormattingMenuInfo">Mantén pulsada una opción y arrástrala para reordenarla. Las opciones sin marcar se ocultan del menú de selección de texto.</string>
