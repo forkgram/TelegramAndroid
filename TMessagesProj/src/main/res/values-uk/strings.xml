@@ -140,7 +140,7 @@
     <string name="HideChannelMuteButton">Приховати кнопку звуку в каналах</string>
     <string name="HideChannelMuteButtonInfo">Приховує кнопку ввімкнення й вимкнення сповіщень унизу каналів, на які ви підписані. Сповіщення можна змінити в меню каналу.</string>
     <string name="FormatWithSecondsInfo">Показувати секунди в часі повідомлень та інших позначках часу.</string>
-    <string name="HideAiEditorInfo">Приховувати кнопку ШІ-редактора в полях повідомлення та підпису.</string>
+    <string name="HideAiEditorInfo">Приховувати кнопку ШІ-редактора в полях повідомлення та підпису, а також дію «Переписати за допомогою ШІ» в меню надсилання.</string>
     <string name="ShowQuickEditButton">Кнопка швидкого редагування</string>
     <string name="ShowQuickEditButtonInfo">Показувати олівець поруч із вашими повідомленнями, які можна змінювати.</string>
     <string name="FormattingMenuInfo">Утримуйте й перетягніть пункт, щоб змінити порядок. Пункти без позначки приховані з меню виділення тексту.</string>
