@@ -4,6 +4,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.PorterDuff;
@@ -19,9 +20,12 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
@@ -30,7 +34,10 @@ import org.telegram.messenger.MediaController;
 import org.telegram.messenger.GalleryPhotoPool;
 import org.telegram.messenger.R;
 import org.telegram.messenger.forkgram.QuickAttachConfig;
+import org.telegram.messenger.forkgram.QuickAttachSpoilerGesture;
+import org.telegram.messenger.forkgram.QuickAttachTouchGuard;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.spoilers.SpoilerEffect;
 
 import org.telegram.utils.gallery.GalleryAlbum;
 import org.telegram.utils.gallery.GallerySnapshot;
@@ -59,17 +66,24 @@ public class QuickAttachOverlay extends FrameLayout {
     private final ImageView attachIconView;
     private final ImageView cancelIconView;
     private final FrameLayout settingsButton;
+    private final int actionBackgroundColor;
+    private final int actionIconColor;
+    private final int actionActiveIconColor;
     private View originalAttachButton;
 
     private final List<CardItem> cardItems = new ArrayList<>();
     private final RectF sourceRect = new RectF();
 
+    private final QuickAttachSpoilerGesture<MediaController.PhotoEntry> spoilerGesture = new QuickAttachSpoilerGesture<>();
+    private boolean spoilerAllowed;
+    private boolean detached;
     private int highlightedIndex = -1;
     private boolean cancelHighlighted = false;
     private boolean settingsHighlighted = false;
     private boolean dismissing = false;
     private boolean presenting = false;
     private boolean tapMode = false;
+    private final QuickAttachTouchGuard tapTouchGuard = new QuickAttachTouchGuard();
     private boolean newestFirst = false;
 
     private final int itemSide;
@@ -77,6 +91,7 @@ public class QuickAttachOverlay extends FrameLayout {
     private final int hitSlop;
     private final int settingsSide;
     private final int settingsGap;
+    private final int spoilerTouchHeight;
 
     private float settingsDestX;
     private float settingsDestY;
@@ -87,6 +102,37 @@ public class QuickAttachOverlay extends FrameLayout {
 
     private ValueAnimator presentAnimator;
     private ValueAnimator cancelAnimator;
+
+    private static class ActionCircle extends FrameLayout {
+        final ImageView icon;
+        private int iconTint;
+
+        ActionCircle(Context context, int iconRes, int backgroundColor, int iconColor) {
+            super(context);
+            View circleBg = new View(context);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setColor(backgroundColor);
+            circleBg.setBackground(bg);
+            circleBg.setElevation(AndroidUtilities.dp(3));
+            addView(circleBg, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+            icon = new ImageView(context);
+            icon.setImageResource(iconRes);
+            icon.setScaleType(ImageView.ScaleType.CENTER);
+            icon.setElevation(AndroidUtilities.dp(3) + 1);
+            iconTint = iconColor;
+            icon.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+            addView(icon, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
+
+        void setIconTint(int color) {
+            if (iconTint != color) {
+                iconTint = color;
+                icon.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
+            }
+        }
+    }
 
     private static class CardItem {
         final FrameLayout view;
@@ -99,6 +145,14 @@ public class QuickAttachOverlay extends FrameLayout {
         final boolean isCamera;
         final int placeholderIndex;
         MediaController.PhotoEntry boundEntry;
+        View spoilerTarget;
+        ActionCircle spoilerCircle;
+        ValueAnimator spoilerAnimator;
+        boolean spoilerVisible;
+        boolean spoilerTargetArmed;
+        boolean spoilerTargetShown;
+        boolean spoilerTargetFits;
+        float spoilerIconProgress;
 
         float destX;
         float destY;
@@ -151,6 +205,9 @@ public class QuickAttachOverlay extends FrameLayout {
         if (buttonBgColor == 0) {
             buttonBgColor = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
         }
+        actionBackgroundColor = buttonBgColor;
+        actionIconColor = iconColor;
+        actionActiveIconColor = Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
 
         View circleBg = new View(context);
         GradientDrawable bg = new GradientDrawable();
@@ -182,27 +239,17 @@ public class QuickAttachOverlay extends FrameLayout {
 
         addView(cancelButton);
 
-        settingsButton = new FrameLayout(context);
-        View settingsBg = new View(context);
-        GradientDrawable settingsBgDrawable = new GradientDrawable();
-        settingsBgDrawable.setShape(GradientDrawable.OVAL);
-        settingsBgDrawable.setColor(buttonBgColor);
-        settingsBg.setBackground(settingsBgDrawable);
-        settingsBg.setElevation(AndroidUtilities.dp(3));
-        settingsButton.addView(settingsBg, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-
-        ImageView settingsIconView = new ImageView(context);
-        settingsIconView.setImageResource(R.drawable.msg_settings_old);
-        settingsIconView.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
-        settingsIconView.setScaleType(ImageView.ScaleType.CENTER);
-        settingsIconView.setElevation(iconElevation);
-        settingsButton.addView(settingsIconView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-
+        settingsButton = new ActionCircle(context, R.drawable.msg_settings_old, actionBackgroundColor, actionIconColor);
         settingsSide = AndroidUtilities.dp(31);
         settingsGap = AndroidUtilities.dp(8);
+        spoilerTouchHeight = AndroidUtilities.dp(48);
         settingsButton.setContentDescription(LocaleController.getString(R.string.QuickAttach));
         settingsButton.setAlpha(0.0f);
         addView(settingsButton, LayoutHelper.createFrame(settingsSide, settingsSide));
+    }
+
+    public void setSpoilerAllowed(boolean allowed) {
+        spoilerAllowed = allowed;
     }
 
     public void setDelegate(Delegate delegate) {
@@ -223,13 +270,9 @@ public class QuickAttachOverlay extends FrameLayout {
         }
 
         int[] viewLoc = new int[2];
-        sourceButton.getLocationInWindow(viewLoc);
+        sourceButton.getLocationOnScreen(viewLoc);
         int[] myLoc = new int[2];
-        if (getParent() instanceof View) {
-            ((View) getParent()).getLocationInWindow(myLoc);
-        } else {
-            getLocationInWindow(myLoc);
-        }
+        getLocationOnScreen(myLoc);
 
         float btnX = viewLoc[0] - myLoc[0];
         float btnY = viewLoc[1] - myLoc[1];
@@ -251,8 +294,14 @@ public class QuickAttachOverlay extends FrameLayout {
         galleryPhotoPool.clear();
         GalleryAlbum album = recentAlbum();
 
+        spoilerGesture.reset();
         for (CardItem item : cardItems) {
             removeView(item.view);
+            if (item.spoilerTarget != null) {
+                stopSpoilerAnimation(item);
+                removeView(item.spoilerTarget);
+                removeView(item.spoilerCircle);
+            }
         }
         cardItems.clear();
 
@@ -307,6 +356,9 @@ public class QuickAttachOverlay extends FrameLayout {
             card.destY = stripY;
             card.targetCenterX = card.destX + itemSide / 2.0f;
             card.targetCenterY = card.destY + itemSide / 2.0f;
+            if (!card.isCamera && spoilerAllowed) {
+                createSpoilerTarget(card);
+            }
 
             card.springX = new QuickAttachTuning.SpringEvaluator(
                     QuickAttachTuning.xStiffness,
@@ -442,7 +494,27 @@ public class QuickAttachOverlay extends FrameLayout {
         FrameLayout container = new FrameLayout(context);
         container.setElevation(AndroidUtilities.dp(4));
 
-        BackupImageView imageView = new BackupImageView(context);
+        BackupImageView imageView = new BackupImageView(context) {
+            private SpoilerEffect spoilerEffect;
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                if (hasBlur) {
+                    if (blurImageReceiver.getBitmap() == null) {
+                        canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+                    }
+                    if (spoilerEffect == null) {
+                        spoilerEffect = new SpoilerEffect();
+                        spoilerEffect.setColor(0x53FFFFFF);
+                        spoilerEffect.setParentView(this);
+                    }
+                    spoilerEffect.setBounds(0, 0, getWidth(), getHeight());
+                    spoilerEffect.draw(canvas);
+                }
+            }
+        };
+        imageView.setBlurAllowed(true);
         imageView.setAspectFit(false);
         imageView.setRoundRadius(AndroidUtilities.dp(14));
         container.addView(imageView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -475,6 +547,196 @@ public class QuickAttachOverlay extends FrameLayout {
         CardItem item = new CardItem(container, imageView, null, veil, playIcon, durationText, entry, false, placeholderIndex);
         item.boundEntry = entry;
         return item;
+    }
+
+    private boolean canSpoil(CardItem card) {
+        return spoilerAllowed && !card.isCamera && card.boundEntry != null
+                && card.boundEntry.path != null && card.boundEntry.starsAmount <= 0
+                && card.spoilerTargetFits;
+    }
+
+    private void createSpoilerTarget(CardItem card) {
+        float y = card.destY - hitSlop * 2 - spoilerTouchHeight;
+        if (y < 0) {
+            y = card.destY + itemSide + hitSlop;
+        }
+        final View parent = getParent() instanceof View ? (View) getParent() : this;
+        final int parentWidth = getWidth() > 0 ? getWidth()
+                : parent.getWidth() > 0 ? parent.getWidth() : AndroidUtilities.displaySize.x;
+        final int parentHeight = getHeight() > 0 ? getHeight()
+                : parent.getHeight() > 0 ? parent.getHeight() : AndroidUtilities.displaySize.y;
+        RectF target = new RectF(card.destX, y, card.destX + itemSide, y + spoilerTouchHeight);
+        RectF cancelHit = new RectF(sourceRect);
+        cancelHit.inset(-hitSlop, -hitSlop);
+        card.spoilerTargetFits = target.left >= 0 && target.right <= parentWidth
+                && y >= 0 && target.bottom <= parentHeight && !RectF.intersects(target, cancelHit);
+        if (!card.spoilerTargetFits) {
+            return;
+        }
+
+        ActionCircle circle = new ActionCircle(getContext(), R.drawable.msg_spoiler,
+                actionBackgroundColor, actionIconColor);
+        circle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        circle.setVisibility(View.INVISIBLE);
+        circle.setAlpha(0f);
+        card.spoilerCircle = circle;
+        addView(circle, new LayoutParams(settingsSide, settingsSide));
+
+        View button = new View(getContext()) {
+            @Override
+            public CharSequence getAccessibilityClassName() {
+                return android.widget.Button.class.getName();
+            }
+        };
+        button.setContentDescription(LocaleController.getString(R.string.EnablePhotoSpoiler));
+        button.setFocusable(true);
+        button.setVisibility(View.INVISIBLE);
+        button.setOnClickListener(v -> {
+            if (tapMode && !dismissing && card.spoilerTargetShown && canSpoil(card)) {
+                final int index = cardItems.indexOf(card);
+                spoilerGesture.select(index, card.boundEntry);
+                if (spoilerGesture.arm(index, card.boundEntry)) {
+                    updateSpoilerTargets();
+                    dismissWithSelection(card, true);
+                }
+            }
+        });
+        card.spoilerTarget = button;
+        addView(button, new LayoutParams(itemSide, spoilerTouchHeight));
+        button.setTranslationX(card.destX);
+        button.setTranslationY(y);
+    }
+
+    private void stopSpoilerAnimation(CardItem card) {
+        if (card.spoilerAnimator != null) {
+            ValueAnimator previous = card.spoilerAnimator;
+            card.spoilerAnimator = null;
+            previous.cancel();
+        }
+    }
+
+    private void animateSpoilerTarget(CardItem card, boolean visible, boolean armed, int delay) {
+        if (card.spoilerTarget == null || card.spoilerTargetShown == visible && card.spoilerTargetArmed == armed) {
+            return;
+        }
+        card.spoilerTargetShown = visible;
+        card.spoilerTargetArmed = armed;
+        final View button = card.spoilerTarget;
+        final ActionCircle circle = card.spoilerCircle;
+        stopSpoilerAnimation(card);
+
+        final float photoX = card.view.getTranslationX() + (itemSide - settingsSide) / 2f;
+        final float photoY = card.view.getTranslationY() + (itemSide - settingsSide) / 2f;
+        final float targetX = button.getTranslationX() + (itemSide - settingsSide) / 2f;
+        final float targetY = button.getTranslationY() + (spoilerTouchHeight - settingsSide) / 2f;
+        if (visible) {
+            button.setVisibility(View.VISIBLE);
+            if (circle.getVisibility() != View.VISIBLE) {
+                circle.setVisibility(View.VISIBLE);
+                circle.setTranslationX(photoX);
+                circle.setTranslationY(photoY);
+                circle.setScaleX(QuickAttachTuning.birthScale);
+                circle.setScaleY(QuickAttachTuning.birthScale);
+                circle.setAlpha(0f);
+                card.spoilerIconProgress = 0f;
+                circle.setIconTint(actionIconColor);
+            }
+            bringChildToFront(circle);
+            bringChildToFront(button);
+        } else {
+            button.setVisibility(View.INVISIBLE);
+            if (circle.getVisibility() != View.VISIBLE) {
+                return;
+            }
+        }
+
+        final float startX = circle.getTranslationX();
+        final float startY = circle.getTranslationY();
+        final float startScale = circle.getScaleX();
+        final float startAlpha = circle.getAlpha();
+        final float startIcon = card.spoilerIconProgress;
+        final float endX = visible ? targetX : photoX;
+        final float endY = visible ? targetY : photoY;
+        final float endScale = visible ? (armed ? 1.18f : 1f) : QuickAttachTuning.birthScale;
+        final float endAlpha = visible ? 1f : 0f;
+        final float endIcon = armed ? 1f : 0f;
+        final QuickAttachTuning.SpringEvaluator springX = new QuickAttachTuning.SpringEvaluator(
+                QuickAttachTuning.xStiffness, QuickAttachTuning.xDamping);
+        final QuickAttachTuning.SpringEvaluator springY = new QuickAttachTuning.SpringEvaluator(
+                QuickAttachTuning.yStiffness, QuickAttachTuning.yDamping);
+        circle.setElevation(AndroidUtilities.dp(armed ? 12 : 0));
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        card.spoilerAnimator = animator;
+        animator.setStartDelay(delay);
+        animator.setDuration(visible ? 400 : 180);
+        animator.setInterpolator(new LinearInterpolator());
+        animator.addUpdateListener(animation -> {
+            float t = animation.getCurrentPlayTime() / 1000f;
+            float alphaT = Math.min(1f, t / 0.15f);
+            circle.setTranslationX(springX.evaluate(startX, endX, t));
+            circle.setTranslationY(springY.evaluate(startY, endY, t));
+            float scale = springX.evaluate(startScale, endScale, t);
+            circle.setScaleX(scale);
+            circle.setScaleY(scale);
+            circle.setAlpha(startAlpha + (endAlpha - startAlpha) * alphaT);
+            card.spoilerIconProgress = startIcon + (endIcon - startIcon) * alphaT;
+            circle.setIconTint(ColorUtils.blendARGB(actionIconColor, actionActiveIconColor, card.spoilerIconProgress));
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (card.spoilerAnimator != animation) {
+                    return;
+                }
+                card.spoilerAnimator = null;
+                circle.setTranslationX(endX);
+                circle.setTranslationY(endY);
+                circle.setScaleX(endScale);
+                circle.setScaleY(endScale);
+                circle.setAlpha(endAlpha);
+                card.spoilerIconProgress = endIcon;
+                circle.setIconTint(armed ? actionActiveIconColor : actionIconColor);
+                if (!visible) {
+                    circle.setVisibility(View.INVISIBLE);
+                }
+            }
+        });
+        animator.start();
+    }
+
+    private boolean overSpoilerTarget(CardItem card, float x, float y) {
+        if (!canSpoil(card) || card.spoilerTarget == null || !card.spoilerTargetShown) {
+            return false;
+        }
+        final View button = card.spoilerTarget;
+        return x >= button.getTranslationX() && x < button.getTranslationX() + itemSide
+                && y >= button.getTranslationY() && y < button.getTranslationY() + spoilerTouchHeight;
+    }
+
+    private void updateSpoilerTargets() {
+        for (int i = 0; i < cardItems.size(); i++) {
+            CardItem card = cardItems.get(i);
+            final boolean current = spoilerGesture.getIndex() == i && !spoilerGesture.getInvalid();
+            final boolean armed = current && spoilerGesture.getArmed() && canSpoil(card);
+            if (card.imageView != null && card.spoilerVisible != armed) {
+                card.spoilerVisible = armed;
+                card.imageView.setHasBlur(armed);
+                card.imageView.invalidate();
+            }
+            if (card.spoilerTarget != null) {
+                final boolean visible = canSpoil(card) && !dismissing
+                        && !spoilerGesture.getInvalid() && (tapMode && !spoilerGesture.getArmed() || current);
+                final int delay = visible && !card.spoilerTargetShown && tapMode && !armed
+                        ? Math.max(0, i - 1) * QuickAttachTuning.staggerMs : 0;
+                animateSpoilerTarget(card, visible, armed, delay);
+            }
+        }
+    }
+
+    private float[] localTouch(float rawX, float rawY) {
+        int[] location = new int[2];
+        getLocationOnScreen(location);
+        return new float[] {rawX - location[0], rawY - location[1]};
     }
 
     private void applyPhotoImage(BackupImageView imageView, MediaController.PhotoEntry entry, int placeholderIndex) {
@@ -556,6 +818,7 @@ public class QuickAttachOverlay extends FrameLayout {
             if (sameEntry(entry, card.boundEntry)) {
                 continue;
             }
+            spoilerGesture.rebind(slot, entry);
             applyPhotoImage(card.imageView, entry, card.placeholderIndex);
             card.boundEntry = entry;
             if (card.playIconView != null) {
@@ -570,6 +833,7 @@ public class QuickAttachOverlay extends FrameLayout {
                 }
             }
         }
+        updateSpoilerTargets();
     }
 
     private static boolean sameEntry(MediaController.PhotoEntry a, MediaController.PhotoEntry b) {
@@ -579,21 +843,27 @@ public class QuickAttachOverlay extends FrameLayout {
         if (a == null || b == null) {
             return false;
         }
-        return TextUtils.equals(a.path, b.path)
+        return a.imageId == b.imageId && a.dateTaken == b.dateTaken
+                && a.isVideo == b.isVideo && a.width == b.width && a.height == b.height
+                && a.size == b.size && a.duration == b.duration && a.orientation == b.orientation
+                && TextUtils.equals(a.path, b.path)
                 && TextUtils.equals(a.thumbPath, b.thumbPath)
                 && TextUtils.equals(a.coverPath, b.coverPath);
     }
 
     public void updateTracking(float rawX, float rawY) {
         if (dismissing) return;
-        int[] myLoc = new int[2];
-        if (getParent() instanceof View) {
-            ((View) getParent()).getLocationInWindow(myLoc);
-        } else {
-            getLocationInWindow(myLoc);
+        final float[] touch = localTouch(rawX, rawY);
+        float x = touch[0];
+        float y = touch[1];
+
+        final int candidate = spoilerGesture.getIndex();
+        if (candidate >= 0 && candidate < cardItems.size()) {
+            CardItem card = cardItems.get(candidate);
+            if (overSpoilerTarget(card, x, y) && spoilerGesture.arm(candidate, card.boundEntry)) {
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            }
         }
-        float x = rawX - myLoc[0];
-        float y = rawY - myLoc[1];
 
         int newIndex = -1;
         for (int i = 0; i < cardItems.size(); i++) {
@@ -611,6 +881,18 @@ public class QuickAttachOverlay extends FrameLayout {
                 && x >= settingsDestX - hitSlop && x <= settingsDestX + settingsSide + hitSlop
                 && y >= settingsDestY - hitSlop * 2 && y <= settingsDestY + settingsSide + hitSlop;
         boolean overCancel = (newIndex == -1 && !overSettings && cancelHit.contains(x, y));
+
+        if (spoilerGesture.getArmed() || spoilerGesture.getInvalid()) {
+            newIndex = spoilerGesture.getInvalid() ? -1 : spoilerGesture.getIndex();
+            overSettings = false;
+            overCancel = false;
+        } else if (newIndex != -1) {
+            CardItem card = cardItems.get(newIndex);
+            spoilerGesture.select(newIndex, canSpoil(card) ? card.boundEntry : null);
+        } else if (overSettings || overCancel) {
+            spoilerGesture.reset();
+        }
+        updateSpoilerTargets();
 
         if (newIndex != highlightedIndex) {
             highlightedIndex = newIndex;
@@ -663,13 +945,27 @@ public class QuickAttachOverlay extends FrameLayout {
     public void finishTracking(float rawX, float rawY) {
         if (dismissing) return;
         updateTracking(rawX, rawY);
-        if (highlightedIndex != -1) {
+        if (spoilerGesture.getArmed() || spoilerGesture.getInvalid()) {
+            final int index = spoilerGesture.getIndex();
+            final float[] touch = localTouch(rawX, rawY);
+            if (index >= 0 && index < cardItems.size()) {
+                CardItem selected = cardItems.get(index);
+                if (spoilerGesture.canCommit(index, selected.boundEntry,
+                        overSpoilerTarget(selected, touch[0], touch[1]))) {
+                    dismissWithSelection(selected, true);
+                    return;
+                }
+            }
+            dismissCancel();
+        } else if (highlightedIndex != -1) {
             CardItem selected = cardItems.get(highlightedIndex);
-            dismissWithSelection(selected);
+            dismissWithSelection(selected, false);
         } else if (settingsHighlighted) {
             dismissToSettings();
         } else {
             tapMode = true;
+            spoilerGesture.reset();
+            updateSpoilerTargets();
             cancelHighlighted = false;
             cancelButton.animate()
                     .scaleX(1.0f)
@@ -679,23 +975,63 @@ public class QuickAttachOverlay extends FrameLayout {
         }
     }
 
+    public boolean isTapTouchActive() {
+        return tapMode && tapTouchGuard.getActive();
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        if (!tapMode) {
+        if (!tapMode && !tapTouchGuard.getCancelled()) {
             return super.dispatchTouchEvent(event);
         }
         int action = event.getActionMasked();
+        final int pointerCount = event.getPointerCount();
+        final boolean accepted = tapTouchGuard.accept(action, pointerCount,
+                pointerCount > 0 ? event.getPointerId(0) : -1);
+        if (!accepted || !tapMode) {
+            if (tapMode) {
+                tapMode = false;
+                cancelTracking();
+            }
+            return true;
+        }
         if (action == MotionEvent.ACTION_CANCEL) {
             tapMode = false;
             cancelTracking();
             return true;
         }
+        float x = event.getX();
+        float y = event.getY();
+        if (action == MotionEvent.ACTION_DOWN) {
+            spoilerGesture.reset();
+            for (int i = 0; i < cardItems.size(); i++) {
+                CardItem card = cardItems.get(i);
+                if (overSpoilerTarget(card, x, y)) {
+                    spoilerGesture.select(i, card.boundEntry);
+                    spoilerGesture.arm(i, card.boundEntry);
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    break;
+                }
+            }
+            updateSpoilerTargets();
+            return true;
+        }
         if (action != MotionEvent.ACTION_UP) {
             return true;
         }
-        float x = event.getX();
-        float y = event.getY();
         tapMode = false;
+        if (spoilerGesture.getArmed() || spoilerGesture.getInvalid()) {
+            final int index = spoilerGesture.getIndex();
+            if (index >= 0 && index < cardItems.size()) {
+                CardItem card = cardItems.get(index);
+                if (spoilerGesture.canCommit(index, card.boundEntry, overSpoilerTarget(card, x, y))) {
+                    dismissWithSelection(card, true);
+                    return true;
+                }
+            }
+            dismissCancel();
+            return true;
+        }
         CardItem hit = null;
         for (CardItem card : cardItems) {
             if (x >= card.destX - hitSlop && x <= card.destX + itemSide + hitSlop &&
@@ -706,7 +1042,7 @@ public class QuickAttachOverlay extends FrameLayout {
         }
         if (hit != null) {
             highlightedIndex = cardItems.indexOf(hit);
-            dismissWithSelection(hit);
+            dismissWithSelection(hit, false);
             return true;
         }
         boolean overSettings = x >= settingsDestX - hitSlop && x <= settingsDestX + settingsSide + hitSlop &&
@@ -724,8 +1060,22 @@ public class QuickAttachOverlay extends FrameLayout {
         dismissCancel();
     }
 
-    private void dismissWithSelection(CardItem selected) {
+    private void dismissWithSelection(CardItem selected, boolean spoiler) {
+        if (dismissing || (spoiler && !canSpoil(selected))) {
+            return;
+        }
+        final MediaController.PhotoEntry entry = selected.boundEntry == null ? null : selected.boundEntry.clone();
+        if (!selected.isCamera && entry == null) {
+            dismissCancel();
+            return;
+        }
+        if (entry != null) {
+            entry.hasSpoiler = spoiler;
+            entry.isChatPreviewSpoilerRevealed = false;
+            entry.isAttachSpoilerRevealed = false;
+        }
         dismissing = true;
+        hideSpoilerTargets();
         if (presentAnimator != null) {
             presentAnimator.cancel();
         }
@@ -757,11 +1107,13 @@ public class QuickAttachOverlay extends FrameLayout {
                 .setDuration(220)
                 .setInterpolator(CubicBezierInterpolator.EASE_IN)
                 .withEndAction(() -> {
+                    if (detached) return;
+                    final Delegate currentDelegate = delegate;
                     cleanupAndRemove();
                     if (selected.isCamera) {
-                        if (delegate != null) delegate.onCameraSelected();
-                    } else if (selected.boundEntry != null) {
-                        if (delegate != null) delegate.onPhotoSelected(selected.boundEntry);
+                        if (currentDelegate != null) currentDelegate.onCameraSelected();
+                    } else if (currentDelegate != null) {
+                        currentDelegate.onPhotoSelected(entry);
                     }
                 })
                 .start();
@@ -775,8 +1127,15 @@ public class QuickAttachOverlay extends FrameLayout {
         dismissCancel(false);
     }
 
+    private void hideSpoilerTargets() {
+        for (CardItem card : cardItems) {
+            animateSpoilerTarget(card, false, false, 0);
+        }
+    }
+
     private void dismissCancel(boolean openSettings) {
         dismissing = true;
+        hideSpoilerTargets();
         if (presentAnimator != null) {
             presentAnimator.cancel();
         }
@@ -830,6 +1189,7 @@ public class QuickAttachOverlay extends FrameLayout {
         cancelAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
+                if (detached) return;
                 final Delegate currentDelegate = delegate;
                 cleanupAndRemove();
                 if (openSettings && currentDelegate != null) {
@@ -846,7 +1206,25 @@ public class QuickAttachOverlay extends FrameLayout {
         cancelButton.animate().scaleX(1.0f).scaleY(1.0f).setDuration(200).start();
     }
 
+    private void releaseSpoilerPreviews() {
+        for (CardItem card : cardItems) {
+            stopSpoilerAnimation(card);
+            if (card.spoilerTarget != null) {
+                card.spoilerTargetShown = false;
+                card.spoilerTargetArmed = false;
+                card.spoilerTarget.setVisibility(View.INVISIBLE);
+                card.spoilerCircle.setVisibility(View.INVISIBLE);
+            }
+            if (card.imageView != null && card.spoilerVisible) {
+                card.spoilerVisible = false;
+                card.imageView.setHasBlur(false);
+            }
+        }
+        spoilerGesture.reset();
+    }
+
     private void cleanupAndRemove() {
+        releaseSpoilerPreviews();
         GalleryStore.getInstance().removeListener(galleryListener);
         if (originalAttachButton != null) {
             originalAttachButton.setVisibility(View.VISIBLE);
@@ -860,8 +1238,10 @@ public class QuickAttachOverlay extends FrameLayout {
     }
 
     public void detach() {
+        detached = true;
         dismissing = true;
         presenting = false;
+        releaseSpoilerPreviews();
         GalleryStore.getInstance().removeListener(galleryListener);
         if (originalAttachButton != null) {
             originalAttachButton.setVisibility(View.VISIBLE);
