@@ -204,6 +204,7 @@ import org.telegram.messenger.forkgram.ExtractMediaFromPreview;
 import org.telegram.messenger.forkgram.FormattingMenu;
 import org.telegram.messenger.forkgram.MediaSpoiler;
 import org.telegram.messenger.forkgram.QuickAttachConfig;
+import org.telegram.messenger.forkgram.QuickAttachTouchGuard;
 import org.telegram.messenger.forkgram.QuickRepeat;
 import org.telegram.messenger.forkgram.VoiceTimecodes;
 import org.telegram.messenger.forkgram.VoiceTimecodesConfig;
@@ -14999,6 +15000,7 @@ public class ChatActivity extends BaseFragment implements
         }
         if (quickAttachOverlay == null) {
             quickAttachOverlay = new QuickAttachOverlay(getParentActivity(), themeDelegate);
+            quickAttachOverlay.setSpoilerAllowed(!isSecretChat());
             quickAttachOverlay.setDelegate(new QuickAttachOverlay.Delegate() {
                 @Override
                 public void onCameraSelected() {
@@ -15009,6 +15011,9 @@ public class ChatActivity extends BaseFragment implements
                 @Override
                 public void onPhotoSelected(MediaController.PhotoEntry photoEntry) {
                     FileLog.d("QuickAttach: Delegate.onPhotoSelected " + (photoEntry != null ? photoEntry.path : "null"));
+                    if (photoEntry == null || photoEntry.hasSpoiler && isSecretChat()) {
+                        return;
+                    }
                     if (QuickAttachConfig.sendImmediately()) {
                         sendPhotoFromQuickAttach(photoEntry);
                     } else {
@@ -15087,6 +15092,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         final MediaController.PhotoEntry entry = photoEntry.clone();
+        final boolean spoiler = entry.hasSpoiler;
         CharSequence caption = chatActivityEnterView != null ? chatActivityEnterView.getFieldText() : null;
         if (caption != null && caption.length() > 0) {
             entry.caption = caption.toString();
@@ -15103,9 +15109,10 @@ public class ChatActivity extends BaseFragment implements
         PhotoViewer.getInstance().openPhotoForSelect(photos, 0, 0, false, new PhotoViewer.EmptyPhotoViewerProvider() {
             @Override
             public void sendButtonPressed(int index, VideoEditedInfo videoEditedInfo, boolean notify, int scheduleDate, int scheduleRepeatPeriod, boolean forceDocument) {
+                entry.hasSpoiler = spoiler;
                 ArrayList<MediaController.PhotoEntry> entries = new ArrayList<>();
                 entries.add(entry);
-                sendPhotosGroup(entries, notify, scheduleDate, forceDocument);
+                sendPhotosGroup(entries, notify, scheduleDate, forceDocument && !spoiler);
                 BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.PhotoSent)).show();
             }
 
@@ -15117,6 +15124,11 @@ public class ChatActivity extends BaseFragment implements
             @Override
             public boolean canCaptureMorePhotos() {
                 return false;
+            }
+
+            @Override
+            public boolean canSendAsFile() {
+                return !spoiler;
             }
         }, this);
     }
@@ -19922,9 +19934,48 @@ public class ChatActivity extends BaseFragment implements
         private float x, y;
         private long pressTime;
         private boolean pressActionBar;
+        private boolean quickAttachCancelledStream;
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
+            final int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                quickAttachCancelledStream = false;
+            }
+            if (quickAttachCancelledStream) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    quickAttachCancelledStream = false;
+                }
+                return true;
+            }
+            if (QuickAttachTouchGuard.shouldCancelAtParent(
+                    chatActivityEnterView != null && chatActivityEnterView.isQuickAttachTouchActive(),
+                    quickAttachOverlay != null && quickAttachOverlay.isTapTouchActive(),
+                    action, ev.getPointerCount())) {
+                quickAttachCancelledStream = action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL;
+                MotionEvent cancel = MotionEvent.obtain(ev);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                try {
+                    super.dispatchTouchEvent(cancel);
+                    if (chatActivityEnterView != null && chatActivityEnterView.isQuickAttachTouchActive()) {
+                        View attach = chatActivityEnterView.getAttachButton();
+                        if (attach != null) {
+                            cancel.setAction(MotionEvent.ACTION_CANCEL);
+                            attach.dispatchTouchEvent(cancel);
+                        }
+                    }
+                    if (quickAttachOverlay != null && quickAttachOverlay.isTapTouchActive()) {
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        quickAttachOverlay.dispatchTouchEvent(cancel);
+                    }
+                } finally {
+                    cancel.recycle();
+                }
+                if (quickAttachOverlay != null) {
+                    quickAttachOverlay.cancelTracking();
+                }
+                return true;
+            }
             if (messageMetricsView != null) {
                 messageMetricsView.setIsUserActive();
             }
@@ -22466,6 +22517,11 @@ public class ChatActivity extends BaseFragment implements
         return true;
     }
     private void sendPhotosGroup(ArrayList<MediaController.PhotoEntry> entries, boolean notify, int scheduleDate, boolean forceDocument) {
+        for (MediaController.PhotoEntry entry : entries) {
+            if (entry.hasSpoiler && isSecretChat()) {
+                return;
+            }
+        }
         if (!entries.isEmpty()) {
             ArrayList<SendMessagesHelper.SendingMediaInfo> photos = new ArrayList<>();
             for (MediaController.PhotoEntry entry : entries) {
@@ -22488,6 +22544,10 @@ public class ChatActivity extends BaseFragment implements
                 info.ttl = entry.ttl;
                 info.videoEditedInfo = entry.editedInfo;
                 info.canDeleteAfter = entry.canDeleteAfter;
+                info.hasMediaSpoilers = entry.hasSpoiler;
+                if (entry.hasSpoiler) {
+                    forceDocument = false;
+                }
                 info.highQuality = entry.isHighQuality();
                 photos.add(info);
                 entry.reset();

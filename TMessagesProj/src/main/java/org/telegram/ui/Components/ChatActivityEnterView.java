@@ -146,6 +146,7 @@ import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.forkgram.ExtractMediaFromPreview;
 import org.telegram.messenger.forkgram.LinkReplacements;
 import org.telegram.messenger.forkgram.MediaSendConfirmation;
+import org.telegram.messenger.forkgram.QuickAttachTouchGuard;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.RichMessageLayout;
 import org.telegram.messenger.MessageSuggestionParams;
@@ -756,6 +757,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     private LinearLayout attachLayout;
     private ViewPropertyAnimator attachButtonAnimator;
     private ImageView attachButton;
+    private final QuickAttachTouchGuard quickAttachTouchGuard = new QuickAttachTouchGuard();
     private AiButtonDrawable aiButtonIcon;
     private ImageView aiButton;
     private ImageView richButton;
@@ -4528,7 +4530,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                 private final Runnable quickAttachRunnable = new Runnable() {
                     @Override
                     public void run() {
-                        boolean can = delegate != null && delegate.canQuickAttach();
+                        boolean can = quickAttachTouchGuard.getActive() && !quickAttachTouchGuard.getCancelled()
+                                && getAlpha() >= 0.5f && dictationButtonsHidden <= 0f
+                                && delegate != null && delegate.canQuickAttach();
                         FileLog.d("QuickAttach: quickAttachRunnable firing, canQuickAttach=" + can);
                         if (can) {
                             quickAttachStarted = true;
@@ -4541,10 +4545,42 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                 };
 
+                private void cancelQuickAttachTouch() {
+                    AndroidUtilities.cancelRunOnUIThread(quickAttachRunnable);
+                    setPressed(false);
+                    if (quickAttachStarted) {
+                        quickAttachStarted = false;
+                        if (delegate != null) {
+                            delegate.onQuickAttachCancel();
+                        }
+                    }
+                }
+
                 @Override
                 public boolean dispatchTouchEvent(MotionEvent event) {
-                    if (getAlpha() < 0.5f || dictationButtonsHidden > 0f) return false;
                     int action = event.getActionMasked();
+                    final boolean hidden = getAlpha() < 0.5f || dictationButtonsHidden > 0f;
+                    if (action == MotionEvent.ACTION_DOWN) {
+                        if (quickAttachTouchGuard.getActive() || quickAttachTouchGuard.getCancelled() || quickAttachStarted) {
+                            cancelQuickAttachTouch();
+                        }
+                        quickAttachTouchGuard.reset();
+                    }
+                    final boolean eligibleDown = action == MotionEvent.ACTION_DOWN && !hidden
+                            && delegate != null && delegate.canQuickAttach();
+                    final boolean guarded = quickAttachTouchGuard.shouldTrackAttach(action, eligibleDown, quickAttachStarted);
+                    if (guarded) {
+                        final int pointerCount = event.getPointerCount();
+                        final boolean accepted = quickAttachTouchGuard.accept(action, pointerCount,
+                                pointerCount > 0 ? event.getPointerId(0) : -1);
+                        if (!accepted || hidden) {
+                            quickAttachTouchGuard.cancel();
+                            cancelQuickAttachTouch();
+                            return true;
+                        }
+                    } else if (hidden) {
+                        return false;
+                    }
                     switch (action) {
                         case MotionEvent.ACTION_DOWN:
                             downX = event.getRawX();
@@ -4554,7 +4590,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 getParent().requestDisallowInterceptTouchEvent(true);
                             }
                             MediaController.loadGalleryPhotosAlbums(0);
-                            AndroidUtilities.runOnUIThread(quickAttachRunnable, 180);
+                            if (guarded) {
+                                AndroidUtilities.runOnUIThread(quickAttachRunnable, 180);
+                            }
                             setPressed(true);
                             FileLog.d("QuickAttach: attachButton DOWN at " + downX + ", " + downY);
                             return true;
@@ -4602,14 +4640,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 return true;
                             }
                         case MotionEvent.ACTION_CANCEL:
-                            AndroidUtilities.cancelRunOnUIThread(quickAttachRunnable);
-                            setPressed(false);
                             FileLog.d("QuickAttach: attachButton CANCEL");
-                            if (quickAttachStarted) {
-                                quickAttachStarted = false;
-                                if (delegate != null) {
-                                    delegate.onQuickAttachCancel();
-                                }
+                            cancelQuickAttachTouch();
+                            if (guarded) {
                                 return true;
                             }
                             break;
@@ -16869,6 +16902,10 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         }
         return result;
+    }
+
+    public boolean isQuickAttachTouchActive() {
+        return quickAttachTouchGuard.getActive();
     }
 
     public ImageView getAttachButton() {
