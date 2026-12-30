@@ -13,6 +13,7 @@ import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.R
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.LaunchActivity
 import java.io.BufferedReader
@@ -354,7 +355,7 @@ object VoiceTimecodes {
             if (automaticMessage != null && !MessageObject.canEditMessage(account, automaticMessage, null, false)) {
                 return@runOnUIThread
             }
-            val req = TLRPC.TL_messages_editMessage()
+            val req = TLMethod_messages_editMessage()
             req.peer = MessagesController.getInstance(account).getInputPeer(dialogId)
             req.id = messageId
             req.message = caption
@@ -367,7 +368,7 @@ object VoiceTimecodes {
 
             ConnectionsManager.getInstance(account).sendRequest(req) { response, error ->
                 AndroidUtilities.runOnUIThread {
-                    if (error == null && response is TLRPC.Updates) {
+                    if (error == null && response is TLGen_Updates) {
                         MessagesController.getInstance(account).processUpdates(response, false)
                         FileLog.d("VoiceTimecodes: caption applied to msg $messageId")
                         showSuccessBulletin()

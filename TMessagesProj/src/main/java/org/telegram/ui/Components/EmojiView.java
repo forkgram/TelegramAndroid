@@ -5580,9 +5580,9 @@ public class EmojiView extends FrameLayout implements
                     addedSetIds.add(set.set.id);
                 }
             }
-            ArrayList<TLRPC.StickerSetCovered> archived = mediaDataController.getArchivedStickerSets();
+            ArrayList<TLGen_StickerSetCovered> archived = mediaDataController.getArchivedStickerSets();
             for (int a = 0, N = archived.size(); a < N; a++) {
-                TLRPC.StickerSetCovered covered = archived.get(a);
+                TLGen_StickerSetCovered covered = archived.get(a);
                 if (covered == null || covered.set == null) {
                     continue;
                 }

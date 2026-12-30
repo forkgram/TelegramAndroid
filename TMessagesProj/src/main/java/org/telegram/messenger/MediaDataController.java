@@ -330,7 +330,7 @@ public class MediaDataController extends BaseController {
     private boolean loadingFeaturedStickers[] = new boolean[2];
     private boolean featuredStickersLoaded[] = new boolean[2];
 
-    private final ArrayList<TLRPC.StickerSetCovered> archivedStickerSets = new ArrayList<>();
+    private final ArrayList<TLGen_StickerSetCovered> archivedStickerSets = new ArrayList<>();
     private final HashSet<Long> archivedStickerSetsIds = new HashSet<>();
     private boolean loadingArchivedStickerSets;
     private boolean archivedStickerSetsLoaded;
@@ -5080,7 +5080,7 @@ public class MediaDataController extends BaseController {
                 }
             }
         }
-        ArrayList<TLRPC.TL_topPeer> hintsFinal = new ArrayList<>();
+        ArrayList<TLGen_TopPeer> hintsFinal = new ArrayList<>();
         if (SharedConfig.directShare && SharedConfig.passcodeHash.length() <= 0 && !HiddenAccountHelper.isAccountHidden(currentAccount)) {
             int maxHints = maxShortcuts - accountsList.size();
             for (int a = 0; a < hints.size() && hintsFinal.size() < maxHints; a++) {
@@ -5214,10 +5214,10 @@ public class MediaDataController extends BaseController {
 
                 for (int a = 0; a < hintsFinal.size(); a++) {
                     Intent shortcutIntent = new Intent(ApplicationLoader.applicationContext, OpenChatReceiver.class);
-                    TLRPC.TL_topPeer hint = hintsFinal.get(a);
+                    TLGen_TopPeer hint = hintsFinal.get(a);
 
-                    TLRPC.User user = null;
-                    TLRPC.Chat chat = null;
+                    TLGen_User user = null;
+                    TLGen_Chat chat = null;
                     long peerId = MessageObject.getPeerId(hint.peer);
                     if (DialogObject.isUserDialog(peerId)) {
                         shortcutIntent.putExtra("userId", peerId);

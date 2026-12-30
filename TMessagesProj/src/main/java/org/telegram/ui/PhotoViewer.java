@@ -209,6 +209,7 @@ import org.telegram.messenger.video.VideoFramesRewinder;
 import org.telegram.messenger.video.VideoPlayerRewinder;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLMethod;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_iv;
 import org.telegram.tlgen.*;
@@ -14268,15 +14269,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void updateFastForwardCallback(final MessageObject messageObject) {
         fastForwardCallback = () -> {
             final long channelId = messageObject.getChannelId();
-            TLObject req;
+            TLMethod<TLGen_messages_Messages> req;
             if (channelId != 0) {
-                TLRPC.TL_channels_getMessages r = new TLRPC.TL_channels_getMessages();
-                r.id.add(messageObject.getRealId());
+                TLMethod_channels_getMessages r = new TLMethod_channels_getMessages();
+                r.id.add(MessagesController.getInputMessage(messageObject.getRealId()));
                 r.channel = MessagesController.getInstance(currentAccount).getInputChannel(channelId);
                 req = r;
             } else {
-                TLRPC.TL_messages_getMessages r = new TLRPC.TL_messages_getMessages();
-                r.id.add(messageObject.getRealId());
+                TLMethod_messages_getMessages r = new TLMethod_messages_getMessages();
+                r.id.add(MessagesController.getInputMessage(messageObject.getRealId()));
                 req = r;
             }
             ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -14288,17 +14289,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     toast.show();
                     return;
                 }
-                if (!(response instanceof TLRPC.messages_Messages)) {
+                if (!(response instanceof TLGen_messages_Messages)) {
                     return;
                 }
-                TLRPC.Message msg = ((TLRPC.messages_Messages) response).messages.get(0);
+                TLRPC.Message msg = ((TLGen_messages_Messages) response).messages.get(0);
                 if (msg.media == null || msg.media.webpage == null) {
                     return;
                 }
 
                 // Apply new file_reference.
-                TLRPC.WebPage cloudWebPage = msg.media.webpage;
-                TLRPC.WebPage localWebPage = messageObject.messageOwner.media.webpage;
+                TLGen_WebPage cloudWebPage = msg.media.webpage;
+                TLGen_WebPage localWebPage = messageObject.messageOwner.media.webpage;
 
                 if (cloudWebPage.photo != null && localWebPage.photo != null) {
                     localWebPage.photo.file_reference = cloudWebPage.photo.file_reference;
@@ -14320,7 +14321,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
                 // Prepare WebPage for ShareAlert.
                 ArrayList<MessageObject> pageMedias = new ArrayList<MessageObject>();
-                TLRPC.WebPage webPage = messageObject.messageOwner.media.webpage;
+                TLGen_WebPage webPage = messageObject.messageOwner.media.webpage;
                 TLRPC.TL_message message = null;
                 if (webPage.document != null) {
                     message = new TLRPC.TL_message();

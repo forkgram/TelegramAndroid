@@ -1678,8 +1678,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         return handleIntent(intent, isNew, restore, fromPassword, null, true, false);
     }
 
-    private TLRPC.User resolveLinkUserOrShowError(int account, long userId) {
-        TLRPC.User user = MessagesController.getInstance(account).getUser(userId);
+    private TLGen_User resolveLinkUserOrShowError(int account, long userId) {
+        TLGen_User user = MessagesController.getInstance(account).getUser(userId);
         if (user == null) {
             user = MessagesStorage.getInstance(account).getUserSync(userId);
             if (user != null) {
@@ -3279,7 +3279,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                 }
             } else if (open_user_id != 0) {
-                TLRPC.User user = resolveLinkUserOrShowError(intentAccount[0], open_user_id);
+                TLGen_User user = resolveLinkUserOrShowError(intentAccount[0], open_user_id);
                 if (user != null) {
                     BaseFragment lastFragment = actionBarLayout.getLastFragment();
                     if (lastFragment != null) {
@@ -6689,7 +6689,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             final boolean notify = silenceDefault ? dialogsFragment != null && dialogsFragment.notify && _notify : dialogsFragment == null || dialogsFragment.notify || _notify;
             int scheduleDate = _scheduleDate != 0 ? _scheduleDate : dialogsFragment == null ? 0 : dialogsFragment.scheduleDate;
             final boolean forceDocument = dialogsFragment != null && dialogsFragment.forceDocument;
-            final TLRPC.WebPage extractedWebPage = dialogsFragment != null && hasOnlyExternalShareText()
+            final TLGen_WebPage extractedWebPage = dialogsFragment != null && hasOnlyExternalShareText()
                 ? dialogsFragment.getSharedExtractedWebPage() : null;
             final ChatActivity fragment;
             if (dids.size() <= 1) {
@@ -6745,7 +6745,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     return false;
                 }
                 if (extractedWebPage != null && DialogObject.isChatDialog(did)) {
-                    final TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-did);
+                    final TLGen_Chat chat = MessagesController.getInstance(account).getChat(-did);
                     final boolean isDocument = ExtractMediaFromPreview.isDocument(extractedWebPage);
                     if (chat != null && !(isDocument ? ChatObject.canSendDocument(chat) : ChatObject.canSendPhoto(chat))) {
                         final int action = isDocument ? ChatObject.ACTION_SEND_DOCUMENTS : ChatObject.ACTION_SEND_PHOTO;

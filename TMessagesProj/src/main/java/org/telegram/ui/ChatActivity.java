@@ -12147,7 +12147,7 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    public TLRPC.WebPage forkExtractMediaEffectiveWebPage() {
+    public TLGen_WebPage forkExtractMediaEffectiveWebPage() {
         return forkExtractMediaFrozenWebPage != null ? forkExtractMediaFrozenWebPage : foundWebPage;
     }
 

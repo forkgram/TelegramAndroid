@@ -23,7 +23,6 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
-import org.telegram.messenger.SmsReceiver;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
@@ -1290,12 +1289,7 @@ public class SimBindController extends BaseController {
         e.correlation_id = correlation;
         e.code_entry = codeEntry;
         if (!"none".equals(codeEntry)) {
-            if (!SmsReceiver.retrieverStarted) {
-                e.retriever_result = "not_started";
-            } else {
-                e.retriever_result = SmsReceiver.retrieverResult;
-                e.retriever_error = SmsReceiver.retrieverError;
-            }
+            e.retriever_result = "not_started";
         }
         diagnostics.add(e);
     }

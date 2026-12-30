@@ -15,6 +15,7 @@ import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.EditTextBoldCursor
@@ -130,7 +131,7 @@ object ForkDialogs {
                             ForkApi.fullChannel(
                                 currentAccount,
                                 dialogPeer.channel_id
-                            ) { full: TLRPC.TL_messages_chatFull ->
+                            ) { full: TLGen_messages_ChatFull ->
                                 val migratedFrom = full.full_chat.migrated_from_chat_id
                                 if (migratedFrom == 0L) {
                                     return@fullChannel
@@ -197,7 +198,7 @@ object ForkDialogs {
         ) {
             create(LocaleController.getString(R.string.ReallySure)) {
                 val dialogPeer = messagesController.getInputPeer(dialogId)
-                val emptyPeer = TLRPC.TL_inputPeerEmpty()
+                val emptyPeer = TLGen_InputPeer_inputPeerEmpty()
                 ForkApi.searchAllMessages(
                     currentAccount,
                     dialogPeer,
@@ -209,7 +210,7 @@ object ForkDialogs {
                             ForkApi.fullChannel(
                                 currentAccount,
                                 dialogPeer.channel_id
-                            ) { full: TLRPC.TL_messages_chatFull ->
+                            ) { full: TLGen_messages_ChatFull ->
                                 val migratedFrom = full.full_chat.migrated_from_chat_id
                                 if (migratedFrom == 0L) {
                                     return@fullChannel

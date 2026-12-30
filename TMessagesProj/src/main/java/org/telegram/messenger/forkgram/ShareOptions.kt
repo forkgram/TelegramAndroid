@@ -17,6 +17,7 @@ import org.telegram.messenger.R
 import org.telegram.messenger.UserObject
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
@@ -216,7 +217,7 @@ class ShareOptions(
         return (message.isOut || controller.canRevokePmInbox) && age <= controller.revokeTimePmLimit
     }
 
-    private fun chatOf(message: MessageObject): TLRPC.Chat? {
+    private fun chatOf(message: MessageObject): TLGen_Chat? {
         val dialogId = message.dialogId
         return if (DialogObject.isChatDialog(dialogId)) {
             MessagesController.getInstance(currentAccount).getChat(-dialogId)

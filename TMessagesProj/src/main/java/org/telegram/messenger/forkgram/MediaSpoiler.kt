@@ -3,6 +3,7 @@ package org.telegram.messenger.forkgram
 import org.telegram.messenger.MessageObject
 import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 
 object MediaSpoiler {
 
@@ -76,16 +77,16 @@ object MediaSpoiler {
         return null
     }
 
-    private fun inputPhoto(photo: TLRPC.Photo): TLRPC.TL_inputPhoto {
-        val input = TLRPC.TL_inputPhoto()
+    private fun inputPhoto(photo: TLRPC.Photo): TLGen_InputPhoto_inputPhoto {
+        val input = TLGen_InputPhoto_inputPhoto()
         input.id = photo.id
         input.access_hash = photo.access_hash
         input.file_reference = photo.file_reference ?: ByteArray(0)
         return input
     }
 
-    private fun inputDocument(document: TLRPC.Document): TLRPC.TL_inputDocument {
-        val input = TLRPC.TL_inputDocument()
+    private fun inputDocument(document: TLRPC.Document): TLGen_InputDocument_inputDocument {
+        val input = TLGen_InputDocument_inputDocument()
         input.id = document.id
         input.access_hash = document.access_hash
         input.file_reference = document.file_reference ?: ByteArray(0)

@@ -1779,7 +1779,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (folderPullArchiveCell != null) {
                 return;
             }
-            TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(DialogObject.makeFolderDialogId(1));
+            TLGen_Dialog dialog = getMessagesController().dialogs_dict.get(DialogObject.makeFolderDialogId(1));
             if (dialog == null) {
                 return;
             }
@@ -3988,7 +3988,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             ArrayList<Integer> accountNumbers = new ArrayList<>();
             HiddenAccountHelper.collectVisibleAccountNumbers(accountNumbers);
             for (int a : accountNumbers) {
-                TLRPC.User u = AccountInstance.getInstance(a).getUserConfig().getCurrentUser();
+                TLGen_User u = AccountInstance.getInstance(a).getUserConfig().getCurrentUser();
                 if (u != null) {
                     AccountSelectCell cell = new AccountSelectCell(context, false);
                     cell.setAccount(a, true);
@@ -12013,7 +12013,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return shareTopView != null ? shareTopView.getLoadedWebPage() : null;
     }
 
-    public TLRPC.WebPage getSharedExtractedWebPage() {
+    public TLGen_WebPage getSharedExtractedWebPage() {
         return shareTopView != null ? shareTopView.getExtractedWebPage() : null;
     }
 

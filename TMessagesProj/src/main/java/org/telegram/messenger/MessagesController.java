@@ -7995,7 +7995,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isCommunityMuted(long communityId) {
-        final ArrayList<TLRPC.Dialog> dialogs = dialogsByCommunity.get(communityId);
+        final ArrayList<TLGen_Dialog> dialogs = dialogsByCommunity.get(communityId);
         if (dialogs == null || dialogs.isEmpty()) {
             return false;
         }

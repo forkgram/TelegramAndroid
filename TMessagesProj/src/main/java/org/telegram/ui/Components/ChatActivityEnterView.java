@@ -13287,7 +13287,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             && ExtractMediaFromPreview.hasMedia(parentFragment.forkExtractMediaFrozenWebPage);
     }
 
-    public boolean forkRemoveWebPageLink(TLRPC.WebPage webPage) {
+    public boolean forkRemoveWebPageLink(TLGen_WebPage webPage) {
         if (messageEditText == null || !ExtractMediaFromPreview.removeLink(messageEditText.getText(), webPage)) {
             return false;
         }
@@ -13299,12 +13299,12 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (parentFragment == null) {
             return false;
         }
-        TLRPC.WebPage webPage = parentFragment.forkExtractMediaFrozenWebPage;
+        TLGen_WebPage webPage = parentFragment.forkExtractMediaFrozenWebPage;
         if (!ExtractMediaFromPreview.hasMedia(webPage)) {
             return false;
         }
         boolean isDocument = ExtractMediaFromPreview.isDocument(webPage);
-        TLRPC.Chat chat = parentFragment.getCurrentChat();
+        TLGen_Chat chat = parentFragment.getCurrentChat();
         if (chat != null) {
             if (isDocument && !ChatObject.canSendDocument(chat)) {
                 BulletinFactory.of(parentFragment).createErrorBulletin(ChatObject.getRestrictedErrorText(chat, ChatObject.ACTION_SEND_DOCUMENTS)).show();

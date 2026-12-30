@@ -7,22 +7,23 @@ import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessageObject
 import org.telegram.messenger.SendMessagesHelper
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.Components.URLSpanReplacement
 
 object ExtractMediaFromPreview {
 
     @JvmStatic
-    fun hasMedia(webPage: TLRPC.WebPage?): Boolean {
+    fun hasMedia(webPage: TLGen_WebPage?): Boolean {
         return webPage != null && (webPage.photo is TLRPC.TL_photo || webPage.document is TLRPC.TL_document)
     }
 
     @JvmStatic
-    fun isDocument(webPage: TLRPC.WebPage?): Boolean {
+    fun isDocument(webPage: TLGen_WebPage?): Boolean {
         return webPage != null && webPage.document is TLRPC.TL_document
     }
 
     @JvmStatic
-    fun isPhotoOnly(webPage: TLRPC.WebPage?): Boolean {
+    fun isPhotoOnly(webPage: TLGen_WebPage?): Boolean {
         if (webPage == null || webPage.photo !is TLRPC.TL_photo || webPage.document is TLRPC.TL_document) {
             return false
         }
@@ -32,7 +33,7 @@ object ExtractMediaFromPreview {
     }
 
     @JvmStatic
-    fun removeLink(editable: Editable?, webPage: TLRPC.WebPage?): Boolean {
+    fun removeLink(editable: Editable?, webPage: TLGen_WebPage?): Boolean {
         if (editable.isNullOrEmpty()) {
             return false
         }
@@ -54,7 +55,7 @@ object ExtractMediaFromPreview {
         return true
     }
 
-    private fun linkRange(text: CharSequence, webPage: TLRPC.WebPage?): IntArray? {
+    private fun linkRange(text: CharSequence, webPage: TLGen_WebPage?): IntArray? {
         for (candidate in arrayOf(webPage?.url, webPage?.display_url)) {
             if (candidate.isNullOrEmpty()) {
                 continue
@@ -107,7 +108,7 @@ object ExtractMediaFromPreview {
     fun send(
         currentAccount: Int,
         peer: Long,
-        webPage: TLRPC.WebPage,
+        webPage: TLGen_WebPage,
         caption: String?,
         entities: ArrayList<TLRPC.MessageEntity>?,
         replyToMsg: MessageObject?,

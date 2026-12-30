@@ -9,6 +9,7 @@ import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.Components.ColoredImageSpan
 
 object FolderIcons {
@@ -103,8 +104,13 @@ object FolderIcons {
     }
 
     @JvmStatic
-    fun wireEmoticon(newFilter: TLRPC.DialogFilter): String? {
-        return if ((newFilter.flags and FLAG_EMOTICON) != 0) newFilter.emoticon else null
+    fun wireEmoticon(newFilter: TLGen_DialogFilter): String? {
+        if ((newFilter.flags and FLAG_EMOTICON) == 0) return null
+        return when (newFilter) {
+            is TLGen_DialogFilter_dialogFilter -> newFilter.emoticon
+            is TLGen_DialogFilter_dialogFilterChatlist -> newFilter.emoticon
+            else -> null
+        }
     }
 
     private fun normalize(emoticon: String?): String {

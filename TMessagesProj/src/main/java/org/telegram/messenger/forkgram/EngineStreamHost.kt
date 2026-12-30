@@ -9,7 +9,7 @@ object EngineStreamHost {
         override fun received(id: Long, bytes: ByteArray, count: Int) = nativeReceived(id, bytes, count)
         override fun sent(id: Long, count: Int) = nativeSent(id, count)
         override fun closed(id: Long, error: String?) = nativeClosed(id, error)
-    })
+    }, resolve = EngineTlsDns::resolve)
 
     @JvmStatic fun open(id: Long, host: String, port: Int, serverName: String, alpn: String, carrier: Boolean) =
         streams.open(id, host, port, serverName, alpn, carrier)

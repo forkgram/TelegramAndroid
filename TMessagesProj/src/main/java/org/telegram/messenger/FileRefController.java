@@ -737,11 +737,11 @@ public class FileRefController extends BaseController {
     }
 
     private static long getRequestedPhotoId(Object arg) {
-        if (arg instanceof TLRPC.TL_inputPhotoFileLocation) {
-            return ((TLRPC.TL_inputPhotoFileLocation) arg).id;
+        if (arg instanceof TLGen_InputFileLocation_inputPhotoFileLocation) {
+            return ((TLGen_InputFileLocation_inputPhotoFileLocation) arg).id;
         }
-        if (arg instanceof TLRPC.TL_inputPeerPhotoFileLocation) {
-            return ((TLRPC.TL_inputPeerPhotoFileLocation) arg).photo_id;
+        if (arg instanceof TLGen_InputFileLocation_inputPeerPhotoFileLocation) {
+            return ((TLGen_InputFileLocation_inputPeerPhotoFileLocation) arg).photo_id;
         }
         return 0;
     }

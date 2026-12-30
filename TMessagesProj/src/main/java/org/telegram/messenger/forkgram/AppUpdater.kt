@@ -17,6 +17,7 @@ import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog
 import java.io.File
 import java.net.HttpURLConnection
@@ -73,7 +74,7 @@ object AppUpdater {
         parentActivity: Activity,
         context: Context,
         legacyCallback: (AlertDialog.Builder?) -> Int,
-        modernCallback: (TLRPC.TL_help_appUpdate?) -> Int,
+        modernCallback: (TLGen_help_AppUpdate_appUpdate?) -> Int,
         manual: Boolean = false
     ) {
 
@@ -107,16 +108,16 @@ object AppUpdater {
         parentActivity: Activity,
         context: Context,
         legacyCallback: (AlertDialog.Builder?) -> Int,
-        modernCallback: (TLRPC.TL_help_appUpdate?) -> Int,
+        modernCallback: (TLGen_help_AppUpdate_appUpdate?) -> Int,
         manual: Boolean,
         currentVersion: String
     ) {
 
-        val req = TLRPC.TL_contacts_resolveUsername()
+        val req = TLMethod_contacts_resolveUsername()
         req.username = BuildVars.UPDATE_CHANNEL_USERNAME
 
         ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(req) { response, error ->
-            if (error != null || response !is TLRPC.TL_contacts_resolvedPeer) {
+            if (error != null || response !is TLGen_contacts_ResolvedPeer) {
                 FileLog.w("Failed to resolve update channel, falling back to GitHub")
                 checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
                 return@sendRequest
@@ -129,15 +130,15 @@ object AppUpdater {
                 return@sendRequest
             }
 
-            val messagesReq = TLRPC.TL_messages_getHistory()
-            val inputChannel = TLRPC.TL_inputPeerChannel()
+            val messagesReq = TLMethod_messages_getHistory()
+            val inputChannel = TLGen_InputPeer_inputPeerChannel()
             inputChannel.channel_id = chat.id
             inputChannel.access_hash = chat.access_hash
             messagesReq.peer = inputChannel
             messagesReq.limit = 1
 
             ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(messagesReq) { historyResponse, historyError ->
-                if (historyError != null || historyResponse !is TLRPC.messages_Messages) {
+                if (historyError != null || historyResponse !is TLGen_messages_Messages) {
                     FileLog.w("Failed to get channel history, falling back to GitHub")
                     checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
                     return@sendRequest
@@ -230,17 +231,17 @@ object AppUpdater {
     private fun getDownloadUrlFromFilesChannel(
         parentActivity: Activity,
         context: Context,
-        modernCallback: (TLRPC.TL_help_appUpdate?) -> Int,
+        modernCallback: (TLGen_help_AppUpdate_appUpdate?) -> Int,
         newVersion: String,
         filesChannelUsername: String,
         messageId: Int
     ) {
 
-        val req = TLRPC.TL_contacts_resolveUsername()
+        val req = TLMethod_contacts_resolveUsername()
         req.username = filesChannelUsername
 
         ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(req) { response, error ->
-            if (error != null || response !is TLRPC.TL_contacts_resolvedPeer) {
+            if (error != null || response !is TLGen_contacts_ResolvedPeer) {
                 FileLog.w("Failed to resolve files channel")
                 return@sendRequest
             }
@@ -251,15 +252,15 @@ object AppUpdater {
                 return@sendRequest
             }
 
-            val messagesReq = TLRPC.TL_channels_getMessages()
-            val inputChannel = TLRPC.TL_inputChannel()
+            val messagesReq = TLMethod_channels_getMessages()
+            val inputChannel = TLGen_InputChannel_inputChannel()
             inputChannel.channel_id = chat.id
             inputChannel.access_hash = chat.access_hash
             messagesReq.channel = inputChannel
-            messagesReq.id.add(messageId)
+            messagesReq.id.add(MessagesController.getInputMessage(messageId))
 
             ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(messagesReq) { messagesResponse, messagesError ->
-                if (messagesError != null || messagesResponse !is TLRPC.messages_Messages) {
+                if (messagesError != null || messagesResponse !is TLGen_messages_Messages) {
                     FileLog.w("Failed to get file message")
                     return@sendRequest
                 }
@@ -279,7 +280,7 @@ object AppUpdater {
                     fullMessage.takeIf { it.isNotEmpty() } ?: "A new version is available."
                 }
 
-                val update = TLRPC.TL_help_appUpdate()
+                val update = TLGen_help_AppUpdate_appUpdate()
                 update.version = newVersion
                 update.text = changelog
                 update.entities = ArrayList()
@@ -287,7 +288,7 @@ object AppUpdater {
                 update.url = ""
                 update.can_not_skip = false
 
-                val readReq = TLRPC.TL_channels_readHistory()
+                val readReq = TLMethod_channels_readHistory()
                 readReq.channel = inputChannel
                 readReq.max_id = messageId
                 ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(readReq) { _, _ -> }

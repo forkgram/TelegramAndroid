@@ -1,7 +1,9 @@
 package org.telegram.messenger.forkgram
 
 import java.io.EOFException
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.UnknownHostException
 import java.net.Socket
 import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
@@ -19,6 +21,7 @@ internal class EngineTlsStreams(
     private val callbacks: Callbacks,
     private val socketFactory: SSLSocketFactory = SSLSocketFactory.getDefault() as SSLSocketFactory,
     private val limit: Int = 64,
+    private val resolve: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
 ) {
     interface Callbacks {
         fun opened(id: Long)
@@ -108,12 +111,25 @@ internal class EngineTlsStreams(
         fun read() {
             var raw: Socket? = null
             try {
-                raw = Socket()
-                if (!install(raw)) { raw.close(); return }
-                raw.tcpNoDelay = true
-                raw.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT)
-                raw.soTimeout = CONNECT_TIMEOUT
-                val tls = socketFactory.createSocket(raw, serverName, port, true) as SSLSocket
+                val addresses = resolve(host).take(3)
+                if (addresses.isEmpty()) throw UnknownHostException(host)
+                var failure: Exception? = null
+                for (address in addresses) {
+                    val candidate = Socket()
+                    if (!install(candidate)) { candidate.close(); return }
+                    try {
+                        candidate.tcpNoDelay = true
+                        candidate.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT / addresses.size)
+                        raw = candidate
+                        break
+                    } catch (e: Exception) {
+                        failure = e
+                        candidate.closeQuietly()
+                    }
+                }
+                val connected = raw ?: throw failure ?: UnknownHostException(host)
+                connected.soTimeout = CONNECT_TIMEOUT
+                val tls = socketFactory.createSocket(connected, serverName, port, true) as SSLSocket
                 if (!install(tls)) { tls.close(); return }
                 val parameters = tls.sslParameters
                 val endpointCheck = try {

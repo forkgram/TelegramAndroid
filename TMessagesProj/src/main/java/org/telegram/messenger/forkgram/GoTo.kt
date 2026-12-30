@@ -8,6 +8,7 @@ import org.telegram.messenger.MessagesController
 import org.telegram.messenger.R
 import org.telegram.messenger.UserObject
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.BulletinFactory
@@ -33,7 +34,7 @@ object GoTo {
 
     private val TAG_REGEX = Regex("#[A-Za-z0-9_]+")
 
-    private class Candidate(val dialog: TLRPC.Dialog, val type: String)
+    private class Candidate(val dialog: TLGen_Dialog, val type: String)
 
     @JvmStatic
     fun openByTag(account: Int, tagParam: String?, typeParam: String?): Boolean {
@@ -69,7 +70,7 @@ object GoTo {
         return open(matched[0].dialog, wantedTag, type)
     }
 
-    private fun open(dialog: TLRPC.Dialog, tag: String, type: String?): Boolean {
+    private fun open(dialog: TLGen_Dialog, tag: String, type: String?): Boolean {
         val did = dialog.id
         val args = Bundle()
         if (did > 0) {
@@ -92,7 +93,7 @@ object GoTo {
         return true
     }
 
-    private fun titleOf(account: Int, dialog: TLRPC.Dialog): String? {
+    private fun titleOf(account: Int, dialog: TLGen_Dialog): String? {
         val controller = MessagesController.getInstance(account)
         return if (dialog.id > 0) {
             controller.getUser(dialog.id)?.let { UserObject.getUserName(it) }
@@ -101,7 +102,7 @@ object GoTo {
         }
     }
 
-    private fun entityTypeOf(account: Int, dialog: TLRPC.Dialog): String? {
+    private fun entityTypeOf(account: Int, dialog: TLGen_Dialog): String? {
         if (dialog.id > 0) {
             return TYPE_USER
         }

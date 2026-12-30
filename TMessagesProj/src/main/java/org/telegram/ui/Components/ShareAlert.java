@@ -1872,7 +1872,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                     if (groupAnyItems) {
                         boolean isMonoForum = MessagesController.getInstance(account).isMonoForum(key);
                         long monoForumPeerId = keyTopic != null && isMonoForum ? DialogObject.getPeerDialogId(keyTopic.from_id) : 0;
-                        TLRPC.InputReplyTo replyInput = AsCopy.takeReplyInputToDraft(key, account);
+                        TLGen_InputReplyTo replyInput = AsCopy.takeReplyInputToDraft(key, account);
                         int replyId = AsCopy.takeReplyToDraft(key, keyTopic, account, true);
                         if (replyId == 0 && keyTopic != null && !isMonoForum) {
                             replyId = keyTopic.id;

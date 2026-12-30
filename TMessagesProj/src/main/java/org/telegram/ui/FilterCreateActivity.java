@@ -1157,7 +1157,8 @@ public class FilterCreateActivity extends BaseFragment {
         }
         TLMethod_messages_updateDialogFilter req = new TLMethod_messages_updateDialogFilter();
         req.id = filter.id;
-        req.filter = new TLGen_DialogFilter_dialogFilter();
+        final TLGen_DialogFilter_dialogFilter wireFilter = new TLGen_DialogFilter_dialogFilter();
+        req.filter = wireFilter;
         req.filter.contacts = (newFilterFlags & MessagesController.DIALOG_FILTER_FLAG_CONTACTS) != 0;
         req.filter.non_contacts = (newFilterFlags & MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS) != 0;
         req.filter.groups = (newFilterFlags & MessagesController.DIALOG_FILTER_FLAG_GROUPS) != 0;
@@ -1180,10 +1181,10 @@ public class FilterCreateActivity extends BaseFragment {
         }
         if (TextUtils.isEmpty(filter.emoticon)) {
             req.filter.flags &=~ FolderIcons.FLAG_EMOTICON;
-            req.filter.emoticon = null;
+            wireFilter.emoticon = null;
         } else {
             req.filter.flags |= FolderIcons.FLAG_EMOTICON;
-            req.filter.emoticon = filter.emoticon;
+            wireFilter.emoticon = filter.emoticon;
         }
         MessagesController messagesController = fragment.getMessagesController();
         ArrayList<Long> pinArray = new ArrayList<>();

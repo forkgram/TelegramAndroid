@@ -8,6 +8,7 @@ import org.telegram.messenger.MessageObject
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import kotlin.math.abs
 
 object PodcastPlayback : NotificationCenter.NotificationCenterDelegate {
@@ -73,7 +74,7 @@ object PodcastPlayback : NotificationCenter.NotificationCenterDelegate {
         }
         val synthetic = TLRPC.TL_message().apply {
             id = serial--
-            peer_id = TLRPC.TL_peerUser()
+            peer_id = TLGen_Peer_peerUser()
             out = true
             media_unread = false
             noforwards = true

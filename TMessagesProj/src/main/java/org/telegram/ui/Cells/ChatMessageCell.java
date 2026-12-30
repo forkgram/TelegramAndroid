@@ -20187,12 +20187,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         final float scale = quickEditBounce == null ? 1f : quickEditBounce.getScale(0.06f);
         canvas.save();
         canvas.scale(scale, scale, x, y);
-        applyServiceShaderMatrix(getMeasuredWidth(), backgroundHeight, getX(), viewTop);
-        canvas.drawCircle(x, y, radius, getThemedPaint(
-            quickEditPressedMessage == null ? Theme.key_paint_chatActionBackground : Theme.key_paint_chatActionBackgroundSelected));
-        if (hasGradientService()) {
-            canvas.drawCircle(x, y, radius, Theme.chat_actionBackgroundGradientDarkenPaint);
-        }
+        setServicePosition();
+        canvas.drawCircle(x, y, radius, getServicePaint(
+            quickEditPressedMessage == null ? ServiceType.ACTION : ServiceType.ACTION_SELECTED, 1f));
         canvas.drawCircle(x, y, radius - quickEditRing.getStrokeWidth() / 2f, quickEditRing);
         final int ix = Math.round(x), iy = Math.round(y), half = dp(10);
         quickEditIcon.setBounds(ix - half, iy - half, ix + half, iy + half);
@@ -20241,7 +20238,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (dialogId < 0) {
             return false;
         }
-        TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
+        TLGen_User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
         if (user == null || !user.bot) {
             return false;
         }
@@ -20270,10 +20267,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             repeatIcon = getContext().getResources().getDrawable(R.drawable.msg_fork_repeat).mutate();
             repeatIcon.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_serviceText), PorterDuff.Mode.SRC_IN));
         }
-        canvas.drawRoundRect(repeatButtonRect, dp(16), dp(16), getThemedPaint(repeatButtonPressed ? Theme.key_paint_chatActionBackgroundSelected : Theme.key_paint_chatActionBackground));
-        if (hasGradientService()) {
-            canvas.drawRoundRect(repeatButtonRect, dp(16), dp(16), Theme.chat_actionBackgroundGradientDarkenPaint);
-        }
+        setServicePosition();
+        canvas.drawRoundRect(repeatButtonRect, dp(16), dp(16), getServicePaint(repeatButtonPressed ? ServiceType.ACTION_SELECTED : ServiceType.ACTION, 1f));
         int iconSize = dp(18);
         repeatIcon.setBounds(
             (int) repeatButtonRect.centerX() - iconSize / 2,

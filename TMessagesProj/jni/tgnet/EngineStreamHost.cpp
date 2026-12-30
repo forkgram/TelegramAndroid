@@ -18,7 +18,7 @@ struct Env {
     bool attached = false;
     Env() {
         if (javaVm->GetEnv(reinterpret_cast<void **>(&value), JNI_VERSION_1_6) == JNI_EDETACHED) {
-            attached = javaVm->functions->AttachCurrentThread(javaVm, reinterpret_cast<void **>(&value), nullptr) == JNI_OK;
+            attached = javaVm->AttachCurrentThread(&value, nullptr) == JNI_OK;
             if (!attached) value = nullptr;
         }
     }

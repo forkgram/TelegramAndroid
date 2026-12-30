@@ -12,18 +12,14 @@ import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
 import org.telegram.tgnet.TLRPC.InputMedia
 import org.telegram.tgnet.TLRPC.TL_error
-import org.telegram.tgnet.TLRPC.TL_inputDocument
 import org.telegram.tgnet.TLRPC.TL_inputMediaDocument
 import org.telegram.tgnet.TLRPC.TL_inputMediaEmpty
 import org.telegram.tgnet.TLRPC.TL_inputMediaPhoto
-import org.telegram.tgnet.TLRPC.TL_inputPhoto
-import org.telegram.tgnet.TLRPC.TL_inputSingleMedia
 import org.telegram.tgnet.TLRPC.TL_messageMediaEmpty
 import org.telegram.tgnet.TLRPC.TL_messageMediaGame
 import org.telegram.tgnet.TLRPC.TL_messageMediaInvoice
 import org.telegram.tgnet.TLRPC.TL_messageMediaWebPage
-import org.telegram.tgnet.TLRPC.TL_messages_sendMultiMedia
-import org.telegram.tgnet.TLRPC.Updates
+import org.telegram.tlgen.*
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.AlertsCreator
 import kotlin.math.min
@@ -72,7 +68,7 @@ object AsCopy {
     }
 
     @JvmStatic
-    fun takeReplyInputToDraft(key: Long, currentAccount: Int): TLRPC.InputReplyTo? {
+    fun takeReplyInputToDraft(key: Long, currentAccount: Int): TLGen_InputReplyTo? {
         val draft = AccountInstance.getInstance(currentAccount).mediaDataController.getDraft(key, 0)
         val replyTo = draft?.reply_to
         return if (replyTo != null && replyTo.reply_to_msg_id != 0 && !replyTo.quote_text.isNullOrEmpty()) replyTo else null
@@ -170,7 +166,7 @@ object AsCopy {
         parentFragment: BaseFragment?,
         notify: Boolean,
         monoForumPeerId: Long = 0L,
-        replyInput: TLRPC.InputReplyTo? = null
+        replyInput: TLGen_InputReplyTo? = null
     ) {
         if (sendingMessageObjects.isEmpty()) {
             return
@@ -212,7 +208,7 @@ object AsCopy {
         if (ForkUtils.hasDocument(m)) {
             val document = sourceMedia.document
             val media = TL_inputMediaDocument()
-            media.id = TL_inputDocument()
+            media.id = TLGen_InputDocument_inputDocument()
             media.id.id = document.id
             media.id.access_hash = document.access_hash
             media.id.file_reference = document.file_reference
@@ -224,7 +220,7 @@ object AsCopy {
         if (ForkUtils.hasPhoto(m)) {
             val photo = sourceMedia.photo
             val media = TL_inputMediaPhoto()
-            media.id = TL_inputPhoto()
+            media.id = TLGen_InputPhoto_inputPhoto()
             media.id.id = photo.id
             media.id.access_hash = photo.access_hash
             media.id.file_reference = photo.file_reference
@@ -247,7 +243,7 @@ object AsCopy {
         notify: Boolean,
         monoForumPeerId: Long = 0L,
         finish: () -> Unit,
-        replyInput: TLRPC.InputReplyTo? = null
+        replyInput: TLGen_InputReplyTo? = null
     ) {
         if (peer == 0L || messages.size > 10 || messages.isEmpty()) {
             return
@@ -255,7 +251,7 @@ object AsCopy {
         val accountInstance = AccountInstance.getInstance(currentAccount)
         val lowerId = if (monoForumPeerId != 0L) monoForumPeerId else peer
         val sendToPeer = accountInstance.messagesController.getInputPeer(lowerId) ?: return
-        val request = TL_messages_sendMultiMedia()
+        val request = TLMethod_messages_sendMultiMedia()
         request.peer = sendToPeer
         request.silent = !notify
         request.reply_to = replyInput ?: SendMessagesHelper.getInstance(currentAccount).createReplyInput(reply)
@@ -269,7 +265,7 @@ object AsCopy {
             if (media is TL_inputMediaEmpty) {
                 continue
             }
-            val inputSingleMedia = TL_inputSingleMedia()
+            val inputSingleMedia = TLGen_InputSingleMedia()
             inputSingleMedia.random_id = Utilities.random.nextLong()
             inputSingleMedia.media = media
             if (replaceText == null) {
@@ -296,7 +292,7 @@ object AsCopy {
 
         fun sendAlbum(response: TLObject?, error: TL_error?) {
             if (error == null) {
-                accountInstance.messagesController.processUpdates(response as Updates, false)
+                accountInstance.messagesController.processUpdates(response as TLGen_Updates, false)
                 AndroidUtilities.runOnUIThread { finish() }
                 return
             }

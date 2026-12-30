@@ -10,7 +10,6 @@ package org.telegram.ui;
 
 import org.telegram.messenger.simbinding.SimBindActivity;
 import org.telegram.messenger.simbinding.SimBindController;
-import org.telegram.messenger.SmsReceiver;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceArrows;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
@@ -4945,7 +4944,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (currentViewNum >= VIEW_CODE_MESSAGE && currentViewNum <= VIEW_CODE_CALL && codeFieldContainer.isFocusSuppressed) {
                 return;
             }
-            if (isSimBindAutoOnly() && !code.equals(SmsReceiver.lastRetrievedCode)) {
+            if (isSimBindAutoOnly()) {
                 return;
             }
 
@@ -5062,8 +5061,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         f.animateFocusedProgress(0);
                     }
 
-                    final String codeEntry = code.equals(SmsReceiver.lastRetrievedCode) ? "auto" : "manual";
-                    final int smsSubId = SmsReceiver.lastSubscriptionId;
+                    final String codeEntry = "manual";
+                    final int smsSubId = -1;
                     final String bindCode = code;
                     SimBindController.getInstance(currentAccount).prepareFlowA(phoneHash, bindCode, smsSubId, (sim, status) -> sendSimBindCode(bindCode, sim, status, codeEntry, true));
                     break;
@@ -5130,7 +5129,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     req.phone_code = code;
                     req.phone_code_hash = phoneHash;
                     // only a code the SMS Retriever has read; the Retriever forgets the last one when it starts
-                    req.auto_code_entry = currentType == AUTH_TYPE_SMS && code.equals(SmsReceiver.lastRetrievedCode);
+                    req.auto_code_entry = false;
                     destroyTimer();
 
                     codeFieldContainer.isFocusSuppressed = true;
@@ -10893,7 +10892,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return;
             }
 
-            TLRPC.TL_auth_exportLoginToken req = new TLRPC.TL_auth_exportLoginToken();
+            TLMethod_auth_exportLoginToken req = new TLMethod_auth_exportLoginToken();
             req.api_id = BuildVars.APP_ID;
             req.api_hash = BuildVars.APP_HASH;
             req.except_ids = new ArrayList<>();
@@ -10925,8 +10924,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
 
         private void handleTokenResponse(TLObject response) {
-            if (response instanceof TLRPC.TL_auth_loginToken) {
-                TLRPC.TL_auth_loginToken token = (TLRPC.TL_auth_loginToken) response;
+            if (response instanceof TLGen_auth_LoginToken_loginToken) {
+                TLGen_auth_LoginToken_loginToken token = (TLGen_auth_LoginToken_loginToken) response;
                 boolean tokenChanged = currentToken == null || !java.util.Arrays.equals(currentToken, token.token);
                 currentToken = token.token;
                 if (tokenChanged) {
@@ -10939,11 +10938,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 // return loginTokenSuccess once the other device accepts.
                 refreshRunnable = this::requestToken;
                 AndroidUtilities.runOnUIThread(refreshRunnable, 5000L);
-            } else if (response instanceof TLRPC.TL_auth_loginTokenMigrateTo) {
-                TLRPC.TL_auth_loginTokenMigrateTo migrate = (TLRPC.TL_auth_loginTokenMigrateTo) response;
+            } else if (response instanceof TLGen_auth_LoginToken_loginTokenMigrateTo) {
+                TLGen_auth_LoginToken_loginTokenMigrateTo migrate = (TLGen_auth_LoginToken_loginTokenMigrateTo) response;
                 importTokenToOtherDc(migrate.dc_id, migrate.token);
-            } else if (response instanceof TLRPC.TL_auth_loginTokenSuccess) {
-                TLRPC.TL_auth_loginTokenSuccess success = (TLRPC.TL_auth_loginTokenSuccess) response;
+            } else if (response instanceof TLGen_auth_LoginToken_loginTokenSuccess) {
+                TLGen_auth_LoginToken_loginTokenSuccess success = (TLGen_auth_LoginToken_loginTokenSuccess) response;
                 handleAuthSuccess(success.authorization);
             }
         }
@@ -10953,7 +10952,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return;
             }
 
-            TLRPC.TL_auth_importLoginToken req = new TLRPC.TL_auth_importLoginToken();
+            TLMethod_auth_importLoginToken req = new TLMethod_auth_importLoginToken();
             req.token = token;
 
             requestId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -10974,11 +10973,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }), null, null, ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin, dcId, ConnectionsManager.ConnectionTypeGeneric, true);
         }
 
-        private void handleAuthSuccess(TLRPC.auth_Authorization authorization) {
-            if (authorization instanceof TLRPC.TL_auth_authorization) {
-                TLRPC.TL_auth_authorization auth = (TLRPC.TL_auth_authorization) authorization;
+        private void handleAuthSuccess(TLGen_auth_Authorization authorization) {
+            if (authorization instanceof TLGen_auth_Authorization_authorization) {
+                TLGen_auth_Authorization_authorization auth = (TLGen_auth_Authorization_authorization) authorization;
                 onAuthSuccess(auth);
-            } else if (authorization instanceof TLRPC.TL_auth_authorizationSignUpRequired) {
+            } else if (authorization instanceof TLGen_auth_Authorization_authorizationSignUpRequired) {
                 needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), "This account is not registered yet.");
                 scheduleRefresh(5);
             }
@@ -10987,14 +10986,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         private void handlePasswordRequired() {
             cancelPendingRequests();
             needShowProgress(0);
-            TL_account.getPassword req = new TL_account.getPassword();
+            TLMethod_account_getPassword req = new TLMethod_account_getPassword();
             ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 needHideProgress(false);
                 if (destroyed) {
                     return;
                 }
                 if (response != null) {
-                    TL_account.Password password = (TL_account.Password) response;
+                    TLGen_account_Password password = (TLGen_account_Password) response;
                     Bundle bundle = new Bundle();
                     SerializedData data = new SerializedData(password.getObjectSize());
                     password.serializeToStream(data);

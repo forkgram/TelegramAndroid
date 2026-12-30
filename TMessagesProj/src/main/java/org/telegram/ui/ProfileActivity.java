@@ -12864,7 +12864,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         } else if (which == 1) {
                             presentFragment(new ChangeUsernameActivity());
                         } else if (which == 2) {
-                            presentFragment(new ChangeBioActivity());
+                            presentFragment(new UserInfoActivity());
                         }
                     });
                     builder.setNegativeButton(

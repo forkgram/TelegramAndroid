@@ -80,7 +80,7 @@ public class ShareTopView extends FrameLayout implements NotificationCenter.Noti
     private OnClickListener layoutClickListener;
     private OnModeChangeListener modeChangeListener;
 
-    public ShareTopView(Context context, Theme.ResourcesProvider resourcesProvider, Supplier<CharSequence> shareText, Consumer<TLRPC.WebPage> removeShareLink) {
+    public ShareTopView(Context context, Theme.ResourcesProvider resourcesProvider, Supplier<CharSequence> shareText, Consumer<TLGen_WebPage> removeShareLink) {
         super(context);
         this.resourcesProvider = resourcesProvider;
         this.shareText = shareText;
@@ -146,7 +146,7 @@ public class ShareTopView extends FrameLayout implements NotificationCenter.Noti
         return loadedWebPage;
     }
 
-    public TLRPC.WebPage getExtractedWebPage() {
+    public TLGen_WebPage getExtractedWebPage() {
         return extractedWebPage;
     }
 
@@ -175,7 +175,7 @@ public class ShareTopView extends FrameLayout implements NotificationCenter.Noti
         return true;
     }
 
-    private void bindExtractMediaButton(Layout layout, TLRPC.WebPage webPage) {
+    private void bindExtractMediaButton(Layout layout, TLGen_WebPage webPage) {
         final boolean visible = shareText != null && ExtractMediaFromPreview.hasMedia(webPage);
         layout.extractMediaButton.setVisibility(visible ? VISIBLE : GONE);
         final boolean active = visible && extractedWebPage != null;

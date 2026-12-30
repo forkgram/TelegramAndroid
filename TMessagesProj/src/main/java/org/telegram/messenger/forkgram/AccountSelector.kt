@@ -10,6 +10,7 @@ import org.telegram.messenger.ImageLocation
 import org.telegram.messenger.UserConfig
 import org.telegram.messenger.Utilities
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBarMenu
 import org.telegram.ui.ActionBar.ActionBarMenuItem
 import org.telegram.ui.ActionBar.BaseFragment
@@ -65,7 +66,7 @@ object AccountSelector {
 
         val item = addItemWithWidth(0, AndroidUtilities.dp(56f))
 
-        val user: TLRPC.User? = UserConfig.getInstance(currentAccount).currentUser
+        val user: TLGen_User? = UserConfig.getInstance(currentAccount).currentUser
         val avatarDrawable = AvatarDrawable()
         avatarDrawable.setTextSize(AndroidUtilities.dp(12f))
         avatarDrawable.setInfo(currentAccount, user)

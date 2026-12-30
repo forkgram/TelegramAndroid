@@ -44,6 +44,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.XiaomiUtilities;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AdjustPanLayoutHelper;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -593,8 +594,8 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         allowEmojisForNonPremium = allow;
     }
 
-    private TLRPC.ChatFull emojiViewChatInfo;
-    public void setChatInfo(TLRPC.ChatFull chatInfo) {
+    private TLGen_ChatFull emojiViewChatInfo;
+    public void setChatInfo(TLGen_ChatFull chatInfo) {
         emojiViewChatInfo = chatInfo;
         if (emojiView != null) {
             emojiView.setChatInfo(chatInfo);

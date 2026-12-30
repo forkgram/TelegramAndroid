@@ -25,7 +25,6 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.PushListenerController;
 import org.telegram.messenger.R;
-import org.telegram.messenger.SmsReceiver;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.ConnectionsManager;
@@ -299,6 +298,12 @@ public class SimBindActivity extends BaseFragment implements NotificationCenter.
 
     private static void startCodeBind(BaseFragment fragment, Runnable done, boolean replace) {
         final int account = fragment.getCurrentAccount();
+        // A production SIM proof requires the SMS Retriever, which the FOSS build does not provide.
+        if (!ConnectionsManager.getInstance(account).isTestBackend()) {
+            done.run();
+            AlertsCreator.showSimpleAlert(fragment, getString(R.string.SimBindTitle), getString(R.string.SimBindNotAvailable));
+            return;
+        }
         final TLGen_User user = UserConfig.getInstance(account).getCurrentUser();
         if (user == null || TextUtils.isEmpty(user.phone)) {
             done.run();
@@ -306,15 +311,9 @@ public class SimBindActivity extends BaseFragment implements NotificationCenter.
         }
         final TLMethod_account_requestSimBind req = new TLMethod_account_requestSimBind();
         req.settings = new TLGen_CodeSettings();
-        req.settings.allow_app_hash = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
+        req.settings.allow_app_hash = false;
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-        if (req.settings.allow_app_hash) {
-            preferences.edit().putString("sms_hash", BuildVars.getSmsHash()).apply();
-        } else {
-            preferences.edit().remove("sms_hash").apply();
-        }
-        SmsReceiver.lastSubscriptionId = -1;
-        SmsReceiver.retrieverStarted = false;
+        preferences.edit().remove("sms_hash").apply();
         final Bundle params = new Bundle();
         params.putString("phone", "+" + user.phone);
         params.putString("phoneFormated", user.phone);

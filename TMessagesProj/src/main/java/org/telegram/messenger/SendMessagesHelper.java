@@ -1818,7 +1818,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     emptyReplyTopMessageObject.isTopicMainMessage = true;
                 }
             }
-            final TLRPC.DraftMessage draftMessage = getMediaDataController().getDraft(did, threadId);
+            final TLGen_DraftMessage draftMessage = getMediaDataController().getDraft(did, threadId);
             final TLRPC.Message draftReplyMessage = ((draftMessage != null) && (draftMessage.reply_to.reply_to_msg_id != 0))
                 ? getMediaDataController().getDraftMessage(did, threadId)
                 : null;
