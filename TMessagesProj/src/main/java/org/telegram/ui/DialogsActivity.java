@@ -3988,7 +3988,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             ArrayList<Integer> accountNumbers = new ArrayList<>();
             HiddenAccountHelper.collectVisibleAccountNumbers(accountNumbers);
             for (int a : accountNumbers) {
-                TLRPC.User u = AccountInstance.getInstance(a).getUserConfig().getCurrentUser();
+                TLGen_User u = AccountInstance.getInstance(a).getUserConfig().getCurrentUser();
                 if (u != null) {
                     AccountSelectCell cell = new AccountSelectCell(context, false);
                     cell.setAccount(a, true);
