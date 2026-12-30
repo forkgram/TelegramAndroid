@@ -110,7 +110,7 @@ jobs:
           } >> gradle.properties
           ./gradlew :TMessagesProj_App:assembleAfatRelease -PunsignedCiRelease=true
       - name: Upload unsigned APK
-        if: steps.mode.outputs.mode != 'ci'
+        if: steps.mode.outputs.mode != 'ci' || github.ref == 'refs/heads/test-rebase-13.5.0-20261230'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: android-unsigned-apk
