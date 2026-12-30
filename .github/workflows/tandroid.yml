@@ -108,13 +108,13 @@ jobs:
             printf 'USER_ID_OWNER=%s\nUPDATE_CHANNEL_USERNAME=%s\n' "$USER_ID_OWNER" "$UPDATE_CHANNEL_USERNAME"
             printf 'LASTFM_API_KEY=%s\nLASTFM_API_SECRET=%s\n' "$LASTFM_API_KEY" "$LASTFM_API_SECRET"
           } >> gradle.properties
-          ./gradlew :TMessagesProj_App:assembleAfatRelease -PunsignedCiRelease=true
+          ./gradlew :TMessagesProj_App:assembleForkTestDebug -Parmeabi-v7a
       - name: Upload unsigned APK
-        if: steps.mode.outputs.mode != 'ci' || github.ref == 'refs/heads/test-rebase-13.5.0-20261230'
+        if: steps.mode.outputs.mode != 'ci' || github.ref == 'refs/heads/test-sandbox-13.5.0-20261230'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: android-unsigned-apk
-          path: TMessagesProj_App/build/outputs/apk/afat/release/app.apk
+          name: android-sandbox-apk
+          path: TMessagesProj_App/build/outputs/apk/forkTest/debug/app.apk
           if-no-files-found: error
           retention-days: 1
           overwrite: true
