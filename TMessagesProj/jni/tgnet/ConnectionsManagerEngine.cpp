@@ -687,7 +687,7 @@ void ConnectionsManager::engineConfigureWebRoutes(uint64_t handle, uint32_t data
             }
         }
     }
-    mt_session_set_preferred_web_routes(EngineHost::getInstance()->engine(), handle, routes.data(), routes.size());
+    mt_session_set_preferred_web_routes(EngineHost::getInstance()->engine(), handle, routes.data(), routes.size(), (uint8_t) media);
 }
 
 void ConnectionsManager::engineApplyWebRoutes() {
