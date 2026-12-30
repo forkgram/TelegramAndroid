@@ -25,7 +25,7 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.forkgram.HiddenAccountHelper;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AlertsCreator;
@@ -79,7 +79,7 @@ public class HiddenAccountsActivity extends UniversalFragment {
         titlePaint.setTextSize(AndroidUtilities.dp(16));
         int titleMaxWidth = AndroidUtilities.displaySize.x - AndroidUtilities.dp(160);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            TLRPC.User user = UserConfig.getInstance(a).getCurrentUser();
+            TLGen_User user = UserConfig.getInstance(a).getCurrentUser();
             if (user == null) {
                 continue;
             }
